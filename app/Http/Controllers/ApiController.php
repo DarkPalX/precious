@@ -3076,10 +3076,17 @@ public function getBookTagList(Request $request){
 
   $response = "Failed";
   $responseMessage = "";
- 
-  // $data['Status'] = 'All';
-  
+   
   $data['ProductID'] = $request->post('ProductID');
+
+   if(empty($data['ProductID'])){
+      $ResponseMessage = 'ProductID is required.';
+       return response()->json([
+           'response' => 'Failed',
+           'message' => $ResponseMessage,
+       ]);
+    }
+
   $data['Status'] =1; // Active
   $data['SearchText'] = '';
 
