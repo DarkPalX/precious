@@ -134,25 +134,19 @@ class Coupon extends Model
     }
 
     public static function checkCouponAvailability(){
-        
-        $coupons = Coupon::whereNotNull('start_date')->where('status','ACTIVE')->get();
-        foreach($coupons as $coupon){
 
-            if(isset($coupon->endtime)){
-                $time = $coupon->end_time;
-            } else {
-                $time = '00:00:00';
-            }
+        $today = now()->toDateString();
+        $baseQuery = Coupon::whereNotNull('start_date')->where('status', 'ACTIVE');
 
-            $startdate = $coupon->start_date.' '.$time;
+        (clone $baseQuery)
+            ->whereDate('start_date', '<=', $today)
+            ->where('availability', '<>', 1)
+            ->update(['availability' => 1]);
 
-            if(Carbon::parse(now()->format('Y-m-d H:i:s')) >= Carbon::parse($startdate)){
-                Coupon::find($coupon->id)->update(['availability' => 1]);
-            }
-            else{
-                Coupon::find($coupon->id)->update(['availability' => 0]);
-            }
-        }
+        (clone $baseQuery)
+            ->whereDate('start_date', '>', $today)
+            ->where('availability', '<>', 0)
+            ->update(['availability' => 0]);
 
     }
 }

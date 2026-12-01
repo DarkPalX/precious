@@ -535,7 +535,18 @@ class CartController extends Controller
             CouponCartDiscount::where('customer_id',Auth::id())->delete();
             CouponCart::where('customer_id',Auth::id())->delete();
 
-            $cart = Cart::with('product')
+            $cart = Cart::with([
+                    'product.photos' => function ($query) {
+                        $query->where('is_primary', 1);
+                    },
+                    'product.promos' => function ($query) {
+                        $query->where('status', 'ACTIVE')
+                            ->where(function ($promoQuery) {
+                                $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                                    ->orWhereNull('applicable_product_type');
+                            });
+                    },
+                ])
                 ->where('user_id', Auth::id())
                 ->where('qty', '>', 0)
                 ->get();
@@ -549,6 +560,8 @@ class CartController extends Controller
                 Cart::whereIn('id', $orphanedCartIds)->delete();
                 $cart = $cart->filter(fn ($item) => $item->product)->values();
             }
+
+            $this->preloadCartProductInventory($cart);
             
             $totalProducts = $cart->count();
         } else {
@@ -563,9 +576,27 @@ class CartController extends Controller
 
             // Guest cart entries are stdClass objects, so explicitly resolve
             // their product relationship before rendering the cart page.
+            $productIds = collect($cart)->pluck('product_id')->filter()->unique()->values();
+            $products = Product::with([
+                    'photos' => function ($query) {
+                        $query->where('is_primary', 1);
+                    },
+                    'promos' => function ($query) {
+                        $query->where('status', 'ACTIVE')
+                            ->where(function ($promoQuery) {
+                                $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                                    ->orWhereNull('applicable_product_type');
+                            });
+                    },
+                ])
+                ->withTrashed()
+                ->whereIn('id', $productIds)
+                ->get()
+                ->keyBy('id');
+
             $validCart = [];
             foreach ($cart as $order) {
-                $product = Product::withTrashed()->find($order->product_id ?? null);
+                $product = $products->get($order->product_id ?? null);
 
                 if (!$product) {
                     continue;
@@ -580,6 +611,7 @@ class CartController extends Controller
             }
 
             $cart = $validCart;
+            $this->preloadCartProductInventory(collect($cart));
             $totalProducts = count($cart);
         }
 
@@ -589,6 +621,60 @@ class CartController extends Controller
         $page->name = 'Cart';
 
         return view('theme.pages.ecommerce.cart', compact('cart', 'coupons', 'totalProducts','page'));
+    }
+
+    private function preloadCartProductInventory($cart): void
+    {
+        $productIds = $cart->pluck('product_id')->filter()->unique()->values()->all();
+
+        if (empty($productIds)) {
+            return;
+        }
+
+        $incoming = DB::table('inventory_receiver_details')
+            ->leftJoin(
+                'inventory_receiver_header',
+                'inventory_receiver_details.header_id',
+                '=',
+                'inventory_receiver_header.id'
+            )
+            ->whereIn('inventory_receiver_details.product_id', $productIds)
+            ->where('inventory_receiver_header.status', 'POSTED')
+            ->select('inventory_receiver_details.product_id', DB::raw('SUM(inventory_receiver_details.inventory) as total'))
+            ->groupBy('inventory_receiver_details.product_id')
+            ->pluck('total', 'product_id');
+
+        $inCart = DB::table('ecommerce_shopping_cart')
+            ->whereIn('product_id', $productIds)
+            ->select('product_id', DB::raw('SUM(qty) as total'))
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id');
+
+        $outgoing = DB::table('ecommerce_sales_details')
+            ->leftJoin(
+                'ecommerce_sales_headers',
+                'ecommerce_sales_details.sales_header_id',
+                '=',
+                'ecommerce_sales_headers.id'
+            )
+            ->whereIn('ecommerce_sales_details.product_id', $productIds)
+            ->where('ecommerce_sales_headers.payment_status', 'PAID')
+            ->where('ecommerce_sales_headers.status', 'active')
+            ->select('ecommerce_sales_details.product_id', DB::raw('SUM(ecommerce_sales_details.qty) as total'))
+            ->groupBy('ecommerce_sales_details.product_id')
+            ->pluck('total', 'product_id');
+
+        foreach ($cart as $item) {
+            if (!$item->product) {
+                continue;
+            }
+
+            $item->product->setAttribute(
+                'inventory',
+                (float) ($incoming[$item->product_id] ?? 0)
+                    - ((float) ($outgoing[$item->product_id] ?? 0) + (float) ($inCart[$item->product_id] ?? 0))
+            );
+        }
     }
 
     public function remove_product(Request $request)
