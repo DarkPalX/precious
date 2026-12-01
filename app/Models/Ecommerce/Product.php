@@ -208,6 +208,57 @@ class Product extends Model
         return ($in - ($out + $cart));
     }
 
+    public static function preloadInventory($products): void
+    {
+        $products = collect($products)->filter();
+        $productIds = $products->pluck('id')->filter()->unique()->values()->all();
+
+        if (empty($productIds)) {
+            return;
+        }
+
+        $incoming = \DB::table('inventory_receiver_details')
+            ->leftJoin(
+                'inventory_receiver_header',
+                'inventory_receiver_details.header_id',
+                '=',
+                'inventory_receiver_header.id'
+            )
+            ->whereIn('inventory_receiver_details.product_id', $productIds)
+            ->where('inventory_receiver_header.status', 'POSTED')
+            ->select('inventory_receiver_details.product_id', \DB::raw('SUM(inventory_receiver_details.inventory) as total'))
+            ->groupBy('inventory_receiver_details.product_id')
+            ->pluck('total', 'product_id');
+
+        $inCart = \DB::table('ecommerce_shopping_cart')
+            ->whereIn('product_id', $productIds)
+            ->select('product_id', \DB::raw('SUM(qty) as total'))
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id');
+
+        $outgoing = \DB::table('ecommerce_sales_details')
+            ->leftJoin(
+                'ecommerce_sales_headers',
+                'ecommerce_sales_details.sales_header_id',
+                '=',
+                'ecommerce_sales_headers.id'
+            )
+            ->whereIn('ecommerce_sales_details.product_id', $productIds)
+            ->where('ecommerce_sales_headers.payment_status', 'PAID')
+            ->where('ecommerce_sales_headers.status', 'active')
+            ->select('ecommerce_sales_details.product_id', \DB::raw('SUM(ecommerce_sales_details.qty) as total'))
+            ->groupBy('ecommerce_sales_details.product_id')
+            ->pluck('total', 'product_id');
+
+        foreach ($products as $product) {
+            $product->setAttribute(
+                'inventory',
+                (float) ($incoming[$product->id] ?? 0)
+                    - ((float) ($outgoing[$product->id] ?? 0) + (float) ($inCart[$product->id] ?? 0))
+            );
+        }
+    }
+
     public function getInventoryActualAttribute()
     {
         $in = \DB::table('inventory_receiver_details')

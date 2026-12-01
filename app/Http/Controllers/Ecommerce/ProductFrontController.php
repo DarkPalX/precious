@@ -15,7 +15,7 @@ use App\Models\Ecommerce\{
     ProductCategory, Product, ProductReview, CustomerFavorite, CustomerWishlist
 };
 
-use App\Models\{Page, Brand, BrandProductCategory};
+use App\Models\{Page, Brand, BrandProductCategory, CustomerLibrary};
 
 use DB, Str;
 
@@ -109,7 +109,9 @@ class ProductFrontController extends Controller
 
     private function preloadCatalogInventory($products): void
     {
-        $items = $products->getCollection();
+        $items = method_exists($products, 'getCollection')
+            ? $products->getCollection()
+            : $products;
         $productIds = $items->pluck('id')->all();
 
         if (empty($productIds)) {
@@ -404,24 +406,87 @@ class ProductFrontController extends Controller
 
     public function product_details($slug)
     {
-        $product = Product::where('slug', $slug)->first();
-        $categories = ProductCategory::where('parent_id', 0)->where('status', 'PUBLISHED')->orderBy('name', 'asc')->get();
-        $product_reviews = ProductReview::where('product_id', $product->id)->orderByDesc('updated_at')->get();
+        $product = Product::with([
+                'photos',
+                'category',
+                'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                },
+            ])
+            ->withAvg(['reviews as approved_rating' => function ($query) {
+                $query->where('status', 1);
+            }], 'rating')
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $product_reviews = $product->reviews()->orderByDesc('updated_at')->get();
 
         $page = new Page();
         $page->name = $product->name;
         
         $page_type = $product->book_type;
 
+        $alreadyPurchased = true;
+        if (in_array(strtolower($page_type), ['ebook', 'e-book']) && Auth::check()) {
+            $alreadyPurchased = !CustomerLibrary::where('user_id', Auth::id())
+                ->where('product_id', $product->id)
+                ->exists();
+        }
+
+        $isFavorite = Auth::check()
+            ? CustomerFavorite::where('product_id', $product->id)->where('customer_id', Auth::id())->exists()
+            : false;
+
         if(in_array(strtolower($page_type), ['ebook', 'e-book'])){
-            $relatedProducts = Product::where('category_id',$product->category_id)->where('id','<>',$product->id)->where('status','PUBLISHED')->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book'])->skip(0)->take(4)->get();
+            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                }])
+                ->withAvg(['reviews as approved_rating' => function ($query) {
+                    $query->where('status', 1);
+                }], 'rating')
+                ->where('category_id', $product->category_id)
+                ->where('id', '<>', $product->id)
+                ->where('status', 'PUBLISHED')
+                ->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book'])
+                ->take(4)
+                ->get();
         }
         else{
-            $relatedProducts = Product::where('category_id',$product->category_id)->where('id','<>',$product->id)->where('status','PUBLISHED')->skip(0)->take(4)->get();
+            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                }])
+                ->withAvg(['reviews as approved_rating' => function ($query) {
+                    $query->where('status', 1);
+                }], 'rating')
+                ->where('category_id', $product->category_id)
+                ->where('id', '<>', $product->id)
+                ->where('status', 'PUBLISHED')
+                ->take(4)
+                ->get();
         }
 
+        $bundles = Product::with(['photos', 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE');
+            }])
+            ->whereStatus('PUBLISHED')
+            ->where('is_bundle', 1)
+            ->whereRaw('FIND_IN_SET(?, bundle_products)', [$product->id])
+            ->take(4)
+            ->get();
 
-        return view($this->folder.'.product-details',compact('product','page', 'relatedProducts', 'categories', 'product_reviews', 'page_type'));
+        $wishlistProductIds = Auth::check()
+            ? CustomerWishlist::where('customer_id', Auth::id())
+                ->whereIn('product_id', collect([$product])->concat($bundles)->pluck('id'))
+                ->pluck('product_id')
+                ->all()
+            : [];
+
+        $this->preloadCatalogInventory(collect([$product])->concat($relatedProducts)->concat($bundles));
+
+        return view($this->folder.'.product-details', compact(
+            'product', 'page', 'relatedProducts', 'bundles', 'product_reviews',
+            'page_type', 'alreadyPurchased', 'isFavorite', 'wishlistProductIds'
+        ));
     }
 
 

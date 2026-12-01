@@ -89,13 +89,11 @@
                     <div class="article-meta">                                  
                         <div class="entry-meta mb-3">
                         
-                            @php($is_favorite = \App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id))
-
                             <ul class="small">
                                 <li>SKU: {{$product->sku}}</li>
                                 <li>Book Type: {{$product->book_type}}</li>
                                 <li><i class="icon-folder-open"></i> <a href="#">{{$product->category->name}}</a></li>
-                                <li><a href="{{ route('add-to-favorites', [$product->id]) }}" class="me-1 float-end text-danger" title="{{ $is_favorite ? 'Remove from Favorites' : 'Add to Favorites' }}"><i class="{{ $is_favorite ? 'icon-heart icon' : 'icon-heart-empty icon' }}"></i></a></li>
+                                <li><a href="{{ route('add-to-favorites', [$product->id]) }}" class="me-1 float-end text-danger" title="{{ $isFavorite ? 'Remove from Favorites' : 'Add to Favorites' }}"><i class="{{ $isFavorite ? 'icon-heart icon' : 'icon-heart-empty icon' }}"></i></a></li>
                             </ul>
                         
 
@@ -105,7 +103,7 @@
                     
                     <div class="product-rating text-warning">
                         @for($star = 1; $star <= 5; $star++)
-                            <i class="icon-star{{ $star <= App\Models\Ecommerce\ProductReview::getProductRating($product->id) ? '3' : '-empty' }}"></i>
+                            <i class="icon-star{{ $star <= ($product->approved_rating ?? 0) ? '3' : '-empty' }}"></i>
                         @endfor
                     </div>
                     
@@ -165,7 +163,7 @@
                     </td>
 
                     
-                    @if(App\Models\CustomerLibrary::already_purchased($product->id))
+                    @if($alreadyPurchased)
 
                         <!-- Product Single - Short Description End -->
                         @if($product->inventory > 0 || (strtolower($product->book_type) == "ebook" || strtolower($product->book_type) == "e-book"))
@@ -208,14 +206,14 @@
 
                     @endif
 
-                    @if(\App\Models\Ecommerce\Product::has_bundle($product->id))
+                    @if($bundles->isNotEmpty())
 
                         <div class="share mt-3">
                             <h5>Also Available in bundle:</h5>
 
                             <div id="oc-events" class="owl-carousel events-carousel carousel-widget" data-pagi="true" data-items-md="1" data-items-lg="1" data-items-xl="1">
 
-                                @foreach(\App\Models\Ecommerce\Product::getBundle($product->id) as $bundle)
+                                @foreach($bundles as $bundle)
 
                                     <div class="oc-item">
                                         <div class="entry mb-3">
@@ -238,7 +236,7 @@
                                                         </div>
                                                     @else
                                                         @if(Auth::check())
-                                                            @php($is_wishlist = \App\Models\Ecommerce\CustomerWishlist::isWishlist($bundle->id))
+                                                            @php($is_wishlist = in_array($bundle->id, $wishlistProductIds))
 
                                                             <div class="d-flex justify-content-evenly align-content-stretch mb-1">
                                                                 {{-- <a href="#" class="btn btn-secondary text-white vw-100">Add To Wishlist <i class="icon-star"></i></a> --}}
@@ -556,7 +554,7 @@
                             @endif
                             <div class="product-rating text-warning">
                                 @for($star = 1; $star <= 5; $star++)
-                                    <i class="icon-star{{ $star <= App\Models\Ecommerce\ProductReview::getProductRating($rel->id) ? '3' : '-empty' }}"></i>
+                                    <i class="icon-star{{ $star <= ($rel->approved_rating ?? 0) ? '3' : '-empty' }}"></i>
                                 @endfor
                             </div>
                         </div>
