@@ -55,7 +55,7 @@
                     <div id="banner" class="slick-slider">
                         @foreach ($page->album->banners as $banner)
                         <div class="hero-slide dark">
-                            <img src="{{ $banner->image_path }}" />
+                            <img src="{{ $banner->image_path }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}" />
                         </div>
                         @endforeach
                     </div>
