@@ -184,16 +184,10 @@ Route::post('/get-city-list',[
 ]);
 
 //LIBRARY =========================================================================
-
 Route::post('/get-all-my-library-data',[
    'uses'=>'App\Http\Controllers\ApiController@getAllCustomerLibraryAPIData',
    'as'=> 'get-all-my-library-data'
 ]);
-
-// Route::post('/get-library-list',[
-//    'uses'=>'App\Http\Controllers\ApiController@getCustomerLibraryList',
-//    'as'=> 'get-library-list'
-// ]);
 
 Route::post('/get-all-product-info-data',[
    'uses'=>'App\Http\Controllers\ApiController@getCustomerProductAPIInfoData',
@@ -210,13 +204,13 @@ Route::post('/check-book-allow-download',[
    'as'=> 'check-book-allow-download'
 ]);
 
-// PAYMENT OPTION===================================================================
+// PAYMENT LIST OPTION===================================================================
 Route::post('get-payment-option-list',[
     'uses'=>'App\Http\Controllers\ApiController@getPaymentOptionList',
     'as'=> 'get-payment-option-list'
 ]);
 
-// PAYPAL  SETTINGS===================================================================
+// PAYPAL  PAYMENT SETTINGS===================================================================
 Route::post('get-paypal-setting',[
     'uses'=>'App\Http\Controllers\ApiController@getPayPalSettings',
     'as'=> 'get-paypal-setting'
@@ -228,12 +222,7 @@ Route::post('get-showhide-setting',[
     'as'=> 'get-showhide-setting'
 ]);
 
-//BOOKMARKS ========================================================================
-// Route::post('/check-has-book-mark',[
-//    'uses'=>'App\Http\Controllers\ApiController@checkBookHasBookMark',
-//    'as'=> 'check-has-book-mark'
-// ]);
-
+//BOOKMARKS===========================================================================
 Route::post('/save-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@saveBookMarks',
    'as'=> 'save-book-marks'
@@ -243,18 +232,6 @@ Route::post('/get-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@getBookMarks',
    'as'=> 'get-book-marks'
 ]);
-
-// //FAVORITE===========================================================================
-// Route::post('/get-favorite-list',[
-//    'uses'=>'App\Http\Controllers\ApiController@getCustomerFavoriteList',
-//    'as'=> 'get-favorite-list'
-// ]);
-
-// Route::post('/add-to-favorites',[
-//    'uses'=>'App\Http\Controllers\ApiController@addToFavorites',
-//    'as'=> 'add-to-favorites'
-// ]);
-
 
 //CART===============================================================================
 Route::post('/get-cart-list',[
@@ -491,7 +468,7 @@ Route::post('/delete-message-notification',[
    'as'=> 'delete-message-notification'
 ]);
 
-//UPLOAD IMAGE PAYMENT====================================================================
+//UPLOAD IMAGE APP PAYMENT====================================================================
 Route::post('/upload-image-payment',[
    'uses'=>'App\Http\Controllers\ApiController@uploadPaymentImage',
    'as'=> 'upload-image-payment'
@@ -518,14 +495,6 @@ Route::get('/get-company-terms-condition',[
    'as'=> 'get-company-terms-condition'
 ]);
 
-//APP CHECKING APP VERSION INFO
-//========================================================================
-Route::post('/check-app-version-info',[
-   'uses'=>'App\Http\Controllers\ApiController@CheckAppUpdate',
-   'as'=> 'check-app-version-info'
-]);
-
-
 //GET MOBILE APP SETTINGS INFORMATION===========================================================
 Route::post('/get-mobile-setting-info',[
    'uses'=>'App\Http\Controllers\ApiController@getMobileSettingsInformation',
@@ -536,6 +505,14 @@ Route::post('/get-mobile-setting-info',[
 Route::post('/get-ads-setting-info',[
    'uses'=>'App\Http\Controllers\ApiController@getAdsSettingsInformation',
    'as'=> 'get-ads-setting-info'
+]);
+
+
+//APP CHECKING APP VERSION INFO
+//========================================================================
+Route::post('/check-app-version-info',[
+   'uses'=>'App\Http\Controllers\ApiController@CheckAppUpdate',
+   'as'=> 'check-app-version-info'
 ]);
 
 
