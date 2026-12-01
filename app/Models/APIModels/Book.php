@@ -1066,5 +1066,22 @@ public function saveReadBookCount($data)
       }
   }
 
+ 
+  //TAG LIST CATALOGUE 
+  public function getBookTagList($data){
+
+    $CacheKey = 'book_tag_list';
+
+    $list = Cache::remember($CacheKey, now()->addMinutes(2), function () {
+
+    $ProductID=$data['ProductID'];        
+    $book_tag_list = DB::table('product_tags')          
+          ->where('product_id',$ProductID) 
+          ->get(); 
+
+    return $book_tag_list;      
+  }
+
+}
 
 }
