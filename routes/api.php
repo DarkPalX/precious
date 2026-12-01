@@ -463,11 +463,11 @@ Route::post('/upload-image-payment',[
    'as'=> 'upload-image-payment'
 ]);
 
-// //GET BOOK TAG LIST INFORMATION===========================================================
-// Route::post('/get-book-tag-list',[
-//    'uses'=>'App\Http\Controllers\ApiController@getBookTagList',
-//    'as'=> 'get-book-tag-list'
-// ]);
+//GET BOOK TAG LIST INFORMATION===========================================================
+Route::post('/get-book-tag-list',[
+   'uses'=>'App\Http\Controllers\ApiController@getBookTagList',
+   'as'=> 'get-book-tag-list'
+]);
 
 //COMPANY INFO===========================================================================
 Route::get('/get-company-about-us',[
