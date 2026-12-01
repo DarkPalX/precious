@@ -31,7 +31,7 @@
 
 <div class="modal1 mfp-hide" id="modal-subscribe">
 	<div class="card mx-auto" style="max-width: 540px;">
-		<div class="card-body" style="background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3)), url('images/misc/subscribe.jpeg') no-repeat center center / cover; padding: 60px 50px; border: 12px solid #FFF">
+		<div class="card-body" data-subscribe-background="{{ asset('theme/images/misc/subscribe.jpeg') }}" style="background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3)); padding: 60px 50px; border: 12px solid #FFF">
 			<div class="d-flex justify-content-between">
 				<h2 class="card-title text-white font-body">Subscribe to our Newsletter!</h2>
 			</div>

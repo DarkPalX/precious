@@ -30,6 +30,19 @@
 
 <script>
 	jQuery(document).ready( function($){
+		function loadSubscribeBackground() {
+			$('[data-subscribe-background]').each(function() {
+				var $element = $(this);
+				if (!$element.data('background-loaded')) {
+					$element.css('background-image', 'linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3)), url("' + $element.data('subscribe-background') + '")');
+					$element.data('background-loaded', true);
+				}
+			});
+		}
+
+		$(document).on('mfpOpen', loadSubscribeBackground);
+		$(document).on('click', '[href="#modal-subscribe"], [data-mfp-src="#modal-subscribe"]', loadSubscribeBackground);
+
 		function modeSwitcher( elementCheck, elementParent ) {
 			if( elementCheck.filter(':checked').length > 0 ) {
 				elementParent.addClass('dark');
