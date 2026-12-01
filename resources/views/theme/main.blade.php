@@ -2,30 +2,26 @@
 <html dir="ltr" lang="en-US">
 
 
-<!-- Fresh Chat Plugin Code -->
+<!-- Freshchat is non-critical; load it after the page becomes idle. -->
+<script>
+	(function () {
+		function loadFreshchat() {
+			if (document.querySelector('script[data-freshchat]')) return;
 
+			var script = document.createElement('script');
+			script.src = '//fw-cdn.com/11794505/4403633.js';
+			script.async = true;
+			script.setAttribute('chat', 'true');
+			script.setAttribute('data-freshchat', 'true');
+			document.head.appendChild(script);
+		}
 
-<script defer
-	src='//fw-cdn.com/11794505/4403633.js'
-	chat='true'>
-
-	// Copy the below lines under window.fcWidget.init inside fw_chat_widget function in the above snippet
-
-	// To set unique user id in your system when it is available
-	window.fcWidget.setExternalId("john.doe1987");
-
-	// To set user name
-	window.fcWidget.user.setFirstName("John");
-
-	// To set user email
-	window.fcWidget.user.setEmail("john.doe@gmail.com");
-
-	// To set user properties
-	// Note that any other fields passed as properties which are not in the CRM Contact properties already, they will be ignored.
-	window.fcWidget.user.setProperties({
-		cf_plan: "Pro",                 // meta property 1
-		cf_status: "Active"             // meta property 2
-	});
+		if (window.requestIdleCallback) {
+			requestIdleCallback(loadFreshchat, { timeout: 4000 });
+		} else {
+			setTimeout(loadFreshchat, 3000);
+		}
+	})();
 </script>
 
 @include('theme.layouts.components.styles')
