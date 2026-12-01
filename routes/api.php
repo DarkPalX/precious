@@ -495,6 +495,14 @@ Route::get('/get-company-terms-condition',[
    'as'=> 'get-company-terms-condition'
 ]);
 
+
+//BOOK TAG INFO=============================================================================
+Route::post('/get-book-tags',[
+   'uses'=>'App\Http\Controllers\ApiController@getBookTagList',
+   'as'=> 'get-book-tags'
+]);
+
+
 //GET MOBILE APP SETTINGS INFORMATION===========================================================
 Route::post('/get-mobile-setting-info',[
    'uses'=>'App\Http\Controllers\ApiController@getMobileSettingsInformation',
