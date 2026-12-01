@@ -27,7 +27,7 @@
                     </div>
                     <div id="banner" class="slick-slider">
                         <div class="hero-slide dark">
-                            <img src="{{ $photoUrl }}" />
+                            <img src="{{ $photoUrl }}" loading="eager" decoding="async" fetchpriority="high" />
                         </div>
                     </div>
                 </div>

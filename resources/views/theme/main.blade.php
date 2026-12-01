@@ -2,29 +2,26 @@
 <html dir="ltr" lang="en-US">
 
 
-<!-- Fresh Chat Plugin Code -->
+<!-- Freshchat is non-critical; load it after the page becomes idle. -->
+<script>
+	(function () {
+		function loadFreshchat() {
+			if (document.querySelector('script[data-freshchat]')) return;
 
-<script
-	src='//fw-cdn.com/11794505/4403633.js'
-	chat='true'>
+			var script = document.createElement('script');
+			script.src = '//fw-cdn.com/11794505/4403633.js';
+			script.async = true;
+			script.setAttribute('chat', 'true');
+			script.setAttribute('data-freshchat', 'true');
+			document.head.appendChild(script);
+		}
 
-	// Copy the below lines under window.fcWidget.init inside fw_chat_widget function in the above snippet
-
-	// To set unique user id in your system when it is available
-	window.fcWidget.setExternalId("john.doe1987");
-
-	// To set user name
-	window.fcWidget.user.setFirstName("John");
-
-	// To set user email
-	window.fcWidget.user.setEmail("john.doe@gmail.com");
-
-	// To set user properties
-	// Note that any other fields passed as properties which are not in the CRM Contact properties already, they will be ignored.
-	window.fcWidget.user.setProperties({
-		cf_plan: "Pro",                 // meta property 1
-		cf_status: "Active"             // meta property 2
-	});
+		if (window.requestIdleCallback) {
+			requestIdleCallback(loadFreshchat, { timeout: 4000 });
+		} else {
+			setTimeout(loadFreshchat, 3000);
+		}
+	})();
 </script>
 
 @include('theme.layouts.components.styles')
@@ -127,11 +124,10 @@
 											<div class="carousel-item {{ $index === 0 ? 'active' : '' }}">
 												@if(Str::endsWith($file, ['.jpg', '.jpeg', '.png', '.gif']))
 													{{-- Display image --}}
-													<img src="{{ asset($file) }}" class="d-block w-100" alt="Ad Image" style="object-fit: cover; max-height: 400px;">
+														<img src="{{ asset($file) }}" loading="lazy" decoding="async" class="d-block w-100" alt="Ad Image" style="object-fit: cover; max-height: 400px;">
 												@elseif(Str::endsWith($file, ['.mp4']))
 													{{-- Display video --}}
-													<video autoplay muted loop class="d-block w-100" style="object-fit: cover; max-height: 400px;">
-														<source src="{{ asset($file) }}" type="video/mp4">
+														<video muted loop preload="none" data-src="{{ asset($file) }}" class="lazy-ad-video d-block w-100" style="object-fit: cover; max-height: 400px;">
 														Your browser does not support the video tag.
 													</video>
 												@endif
@@ -240,6 +236,36 @@
 
 
 	<!-- Messenger Chat Plugin Code -->
+	<script>
+		document.addEventListener('DOMContentLoaded', function () {
+			const videos = document.querySelectorAll('video.lazy-ad-video[data-src]');
+			const loadVideo = function (video) {
+				if (video.dataset.loaded) return;
+				video.dataset.loaded = '1';
+				const source = document.createElement('source');
+				source.src = video.dataset.src;
+				source.type = 'video/mp4';
+				video.appendChild(source);
+				video.load();
+				video.play().catch(function () {});
+			};
+
+			if ('IntersectionObserver' in window) {
+				const observer = new IntersectionObserver(function (entries) {
+					entries.forEach(function (entry) {
+						if (entry.isIntersecting) {
+							loadVideo(entry.target);
+							observer.unobserve(entry.target);
+						}
+					});
+				}, { rootMargin: '300px' });
+
+				videos.forEach(function (video) { observer.observe(video); });
+			} else {
+				videos.forEach(loadVideo);
+			}
+		});
+	</script>
 
 	<div id="fb-root"></div>
     <div id="fb-customer-chat" class="fb-customerchat"></div>

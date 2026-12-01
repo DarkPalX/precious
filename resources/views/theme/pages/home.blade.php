@@ -8,7 +8,40 @@
     $contents = $page->contents;
 
 // FEATURED BOOKS
-    $featuredProducts = \App\Models\Ecommerce\Product::where('is_featured', 1)->where('status', 'PUBLISHED')->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book'])->skip(0)->take(10)->orderByDesc('updated_at')->get();
+    $catalogProducts = \Illuminate\Support\Facades\Cache::remember('home.catalog.products.v2', now()->addMinutes(5), function () {
+        return \App\Models\Ecommerce\Product::with([
+                'photos' => function ($query) {
+                    $query->where('is_primary', 1);
+                },
+                'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE')
+                        ->where(function ($promoQuery) {
+                            $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                                ->orWhereNull('applicable_product_type');
+                        });
+                },
+            ])
+            ->withAvg(['reviews as approved_rating' => function ($query) {
+                $query->where('status', 1);
+            }], 'rating')
+            ->where('status', 'PUBLISHED')
+            ->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book'])
+            ->where(function ($query) {
+                $query->where('is_featured', 1)
+                    ->orWhere('is_best_seller', 1)
+                    ->orWhereDate('updated_at', '>=', Carbon\Carbon::now()->subDays(365));
+            })
+            ->get();
+    });
+
+    \App\Models\Ecommerce\Product::preloadInventory($catalogProducts);
+    $favoriteProductIds = auth()->check()
+        ? \App\Models\Ecommerce\CustomerFavorite::where('customer_id', auth()->id())
+            ->whereIn('product_id', $catalogProducts->pluck('id'))
+            ->pluck('product_id')
+        : collect();
+
+    $featuredProducts = $catalogProducts->where('is_featured', 1)->sortByDesc('updated_at')->take(10);
     if($featuredProducts->count()){
 
         $featuredProductsHTML = '';
@@ -26,7 +59,7 @@
                             <div class="bg-overlay">
                                 <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" onclick="add_to_cart('. htmlspecialchars(json_encode($product->id), ENT_QUOTES, 'UTF-8') . ',' . htmlspecialchars(json_encode($product->discount_price > 0 ? $product->discount_price : $product->price), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->inventory), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->name), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->photoPrimary), ENT_QUOTES, 'UTF-8') .');" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="javascript:void(0)" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                 </div>
                                 <div class="bg-overlay-bg bg-transparent"></div>
@@ -47,7 +80,7 @@
                             <div class="bg-overlay">
                                 <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                 </div>
                                 <div class="bg-overlay-bg bg-transparent"></div>
@@ -60,7 +93,7 @@
             }
 
                             for($star = 1; $star <= 5; $star++):
-                                $iconClass = ($star <= \App\Models\Ecommerce\ProductReview::getProductRating($product->id)) ? "3" : "-empty";
+                                $iconClass = ($star <= ($product->approved_rating ?? 0)) ? "3" : "-empty";
                                 $featuredProductsHTML .= '<i class="icon-star'.$iconClass.'"></i>';
                             endfor;
 
@@ -85,7 +118,7 @@
     //     ->orderByRaw('SUM(product_reviews.rating) DESC')
     //     ->get();
 
-    $bestSellers = \App\Models\Ecommerce\Product::where('is_best_seller', 1)->where('status', 'PUBLISHED')->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book'])->take(10)->get();
+    $bestSellers = $catalogProducts->where('is_best_seller', 1)->take(10);
     if($bestSellers->count()){
 
         $bestSellersHTML = '';
@@ -103,7 +136,7 @@
                             <div class="bg-overlay">
                                 <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" onclick="add_to_cart('. htmlspecialchars(json_encode($product->id), ENT_QUOTES, 'UTF-8') . ',' . htmlspecialchars(json_encode($product->discount_price > 0 ? $product->discount_price : $product->price), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->inventory), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->name), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->photoPrimary), ENT_QUOTES, 'UTF-8') .');" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="javascript:void(0)" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                 </div>
                                 <div class="bg-overlay-bg bg-transparent"></div>
@@ -124,7 +157,7 @@
                             <div class="bg-overlay">
                                 <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                 </div>
                                 <div class="bg-overlay-bg bg-transparent"></div>
@@ -138,7 +171,7 @@
             }
 
                             for($star = 1; $star <= 5; $star++):
-                                $iconClass = ($star <= \App\Models\Ecommerce\ProductReview::getProductRating($product->id)) ? "3" : "-empty";
+                                $iconClass = ($star <= ($product->approved_rating ?? 0)) ? "3" : "-empty";
                                 $bestSellersHTML .= '<i class="icon-star'.$iconClass.'"></i>';
                             endfor;
 
@@ -156,7 +189,9 @@
 
 
 // NEW RELEASES
-    $newProducts = \App\Models\Ecommerce\Product::whereDate('updated_at', '>=', Carbon\Carbon::now()->subDays(365))->where('status', 'PUBLISHED')->orderBy('updated_at', 'desc')->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book'])->take(10)->get();
+    $newProducts = $catalogProducts->filter(function ($product) {
+        return $product->updated_at >= Carbon\Carbon::now()->subDays(365);
+    })->sortByDesc('updated_at')->take(10);
     if($newProducts->count()){
 
         $newProductsHTML = '';
@@ -175,7 +210,7 @@
                                 <div class="bg-overlay">
                                     <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" onclick="add_to_cart('. htmlspecialchars(json_encode($product->id), ENT_QUOTES, 'UTF-8') . ',' . htmlspecialchars(json_encode($product->discount_price > 0 ? $product->discount_price : $product->price), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->inventory), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->name), ENT_QUOTES, 'UTF-8') .',' . htmlspecialchars(json_encode($product->photoPrimary), ENT_QUOTES, 'UTF-8') .');" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="javascript:void(0)" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="'. route('add-to-favorites', [$product->id])  .'" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                     </div>
                                     <div class="bg-overlay-bg bg-transparent"></div>
@@ -195,7 +230,7 @@
                                 <div class="bg-overlay">
                                     <div class="bg-overlay-content align-items-end justify-content-start flex-column">
                                     <a data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Bag" data-hover-animate="fadeInRightSmall" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-shopping-bag"></i></a>
-                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. (\App\Models\Ecommerce\CustomerFavorite::isFavorite($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
+                                    <a data-bs-toggle="tooltip" data-bs-placement="left" title="'. ($favoriteProductIds->contains($product->id) ? 'Remove from Favorites' : 'Add to favorites') . '" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#modal-register" data-lightbox="inline" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="'. ($favoriteProductIds->contains($product->id) ? 'icon-heart3 text-danger' : 'icon-heart3') . '"></i></a>
                                     <a hidden data-bs-toggle="tooltip" data-bs-placement="left" title="Add to Wishlist" data-hover-animate="fadeInRightSmall" data-hover-delay="100" href="#" class="btn btn-light h-bg-color h-text-light border-0 mb-2"><i class="icon-star"></i></a>
                                     </div>
                                     <div class="bg-overlay-bg bg-transparent"></div>
@@ -209,7 +244,7 @@
 
 
                             for($star = 1; $star <= 5; $star++):
-                                $iconClass = ($star <= \App\Models\Ecommerce\ProductReview::getProductRating($product->id)) ? "3" : "-empty";
+                                $iconClass = ($star <= ($product->approved_rating ?? 0)) ? "3" : "-empty";
                                 $newProductsHTML .= '<i class="icon-star'.$iconClass.'"></i>';
                             endfor;
                 $newProductsHTML .= '

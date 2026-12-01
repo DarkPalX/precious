@@ -2442,9 +2442,33 @@ var SEMICOLON = SEMICOLON || {};
 
 	// Banner Slick
 	var bannerSlick = "#" + bannerID;
-	$(bannerSlick)
+	var $banner = $(bannerSlick);
+	var $bannerPreloader = $banner
 		.parent("div")
-		.prepend('<div id="preloader"><div id="status">&nbsp;</div></div>');
+		.prepend('<div id="preloader"><div id="status">&nbsp;</div></div>')
+		.children("#preloader");
+
+	// Do not wait for every page resource (chat widgets, ads, footer images, etc.)
+	// before revealing the page. The banner is ready as soon as its own image is
+	// loaded, and the timeout prevents a failed remote image from hiding content.
+	var hideBannerPreloader = function() {
+		$bannerPreloader.stop(true, true).fadeOut("fast", function() {
+			$(this).remove();
+		});
+	};
+
+	var $bannerImages = $banner.find("img");
+	if ($bannerImages.length === 0) {
+		hideBannerPreloader();
+	} else {
+		$bannerImages.one("load error", hideBannerPreloader);
+		$bannerImages.each(function() {
+			if (this.complete) {
+				hideBannerPreloader();
+			}
+		});
+		setTimeout(hideBannerPreloader, 1500);
+	}
 
 	setInterval(function () {
 		$(bannerSlick + " div.hero-slide").attr("data-animation-in", bannerFxIn);
@@ -2452,7 +2476,7 @@ var SEMICOLON = SEMICOLON || {};
 		$(bannerSlick + " div.hero-slide").attr("data-delay", "0s");
 	}, 3000);
 
-	$(bannerSlick).on(
+	$banner.on(
 		"beforeChange",
 		function (e, slick, currentSlide, nextSlide) {
 			var $animatingElements = $(
@@ -2466,14 +2490,14 @@ var SEMICOLON = SEMICOLON || {};
 		}
 	);
 
-	$(bannerSlick).on(
+	$banner.on(
 		"afterChange",
 		function (e, slick, currentSlide, nextSlide) {
 			SEMICOLON.slider.slickSliderMenu(true);
 		}
 	);
 
-	$(bannerSlick).slick({
+	$banner.slick({
 		autoplay: true,
 		autoplaySpeed: autoPlayTimeout,
 		dots: false,
@@ -2716,4 +2740,4 @@ $("#rowAdder").click(function () {
 $("body #newinput").on("click", "#DeleteRow", function () {
 	$(this).parents("#row").remove();
 })
- 
+

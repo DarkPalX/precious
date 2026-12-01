@@ -438,7 +438,9 @@ class ProductFrontController extends Controller
             : false;
 
         if(in_array(strtolower($page_type), ['ebook', 'e-book'])){
-            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+            $relatedProducts = Product::with(['photos' => function ($query) {
+                    $query->where('is_primary', 1);
+                }, 'promos' => function ($query) {
                     $query->where('status', 'ACTIVE');
                 }])
                 ->withAvg(['reviews as approved_rating' => function ($query) {
@@ -452,7 +454,9 @@ class ProductFrontController extends Controller
                 ->get();
         }
         else{
-            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+            $relatedProducts = Product::with(['photos' => function ($query) {
+                    $query->where('is_primary', 1);
+                }, 'promos' => function ($query) {
                     $query->where('status', 'ACTIVE');
                 }])
                 ->withAvg(['reviews as approved_rating' => function ($query) {
@@ -465,7 +469,9 @@ class ProductFrontController extends Controller
                 ->get();
         }
 
-        $bundles = Product::with(['photos', 'promos' => function ($query) {
+        $bundles = Product::with(['photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }, 'promos' => function ($query) {
                 $query->where('status', 'ACTIVE');
             }])
             ->whereStatus('PUBLISHED')

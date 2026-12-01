@@ -57,13 +57,13 @@
                                 <div class="flexslider">
                                     <div class="slider-wrap" data-lightbox="gallery">
                                         @foreach($product->photos as $photo)
-                                        <div class="slide" data-thumb="{{ asset('storage/products/'.$photo->path) }}"><a href="{{ asset('storage/products/'.$photo->path) }}" title="{{$product->name}}" data-lightbox="gallery-item"><img src="{{ asset('storage/products/'.$photo->path) }}" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';"  alt="{{$product->name}}"></a></div>
+                                        <div class="slide" data-thumb="{{ asset('storage/products/'.$photo->path) }}"><a href="{{ asset('storage/products/'.$photo->path) }}" title="{{$product->name}}" data-lightbox="gallery-item"><img src="{{ asset('storage/products/'.$photo->path) }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$product->name}}"></a></div>
                                         @endforeach
                                     </div>
                                 </div>
                             </div>
                         @else
-                            <a href="{{ route('product.details',$product->slug) }}"><img src="{{ asset('storage/products/'.$product->photoPrimary) }}" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$product->name}}" alt="{{$product->name}}"></a>
+                            <a href="{{ route('product.details',$product->slug) }}"><img src="{{ asset('storage/products/'.$product->photoPrimary) }}" loading="eager" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$product->name}}"></a>
                         @endif
 
                         
@@ -190,7 +190,7 @@
                         @else
                             @if(Auth::check())
 
-                                @php($is_wishlist = \App\Models\Ecommerce\CustomerWishlist::isWishlist($product->id))
+                                @php($is_wishlist = in_array($product->id, $wishlistProductIds))
 
                                 <div class="d-flex justify-content-evenly align-content-stretch mb-1">
                                     <a href="{{ route('add-to-wishlist', [$product->id]) }}" class="btn {{ $is_wishlist ? 'btn-info' : 'btn-secondary' }} text-white vw-100">{{ $is_wishlist ? 'Remove from Wishlist' : 'Add To Wishlist' }} <i class="icon-star"></i></a>
@@ -220,7 +220,7 @@
                                             <div class="grid-inner row g-0">
                                                 <div class="col-md-5 mb-md-0">
                                                     <div class="product-image">
-                                                        <img src="{{ asset('storage/products/'.$bundle->photoPrimary) }}" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$product->name}}" />
+                                                    <img src="{{ asset('storage/products/'.$bundle->photoPrimary) }}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$bundle->name}}" />
                                                     </div>
                                                 </div>
                                                 <div class="col-md-7 ps-md-4">
@@ -537,7 +537,7 @@
                 <div class="product col-md-3 col-sm-6 sf-dress bottommargin-sm">
                     <div class="grid-inner">
                         <div class="product-image">
-                            <a href="{{ route('product.details',$rel->slug) }}"><img src="{{ asset('storage/products/'.$rel->photoPrimary) }}" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$product->name}}" alt="{{$rel->name}}"></a>
+                            <a href="{{ route('product.details',$rel->slug) }}"><img src="{{ asset('storage/products/'.$rel->photoPrimary) }}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ asset('storage/products/no-image.jpg') }}';" alt="{{$rel->name}}"></a>
                             
                             @if(strtolower($rel->book_type) == "ebook" || strtolower($rel->book_type) == "e-book")
                                 <div class="sale-flash badge bg-info p-2">E-book</div>
