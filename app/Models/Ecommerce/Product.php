@@ -151,9 +151,9 @@ class Product extends Model
 
     public function getPhotoPrimaryAttribute()
     {
-        $photo = $this->photos()
-            ->where('is_primary', 1)
-            ->first();
+        $photo = $this->relationLoaded('photos')
+            ? $this->photos->firstWhere('is_primary', 1)
+            : $this->photos()->where('is_primary', 1)->first();
 
         if (!$photo) {
             return '0/no_image_available.PNG';

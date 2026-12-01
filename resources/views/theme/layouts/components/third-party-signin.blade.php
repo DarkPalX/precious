@@ -1,5 +1,5 @@
 @php
-    $web = App\Models\Setting::first();
+    $web = App\Helpers\Setting::info();
     $third_party_signins = explode(",",$web->third_party_signin);
 @endphp
 

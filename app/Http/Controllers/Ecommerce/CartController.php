@@ -8,6 +8,7 @@ use App\Mail\BankPaymentStatusMail;
 use App\Mail\EwalletPaymentStatusMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -785,30 +786,32 @@ class CartController extends Controller
         $page->name = 'Checkout';
 
         
-        $setting = \App\Models\Setting::whereId(1)->first();
+        $setting = Setting::info();
 
-        $locations = DeliverableCities::query()
-            ->select(
-                'province',
-                'city',
-                'municipality',
-                'rate',
-                'area',
-                'item_type',
-                'outside_manila'
-            )
-            ->whereNotNull('province')
-            ->where('province', '!=', '')
-            ->where(function ($q) {
-                $q->whereNotNull('city')->where('city', '!=', '')
-                ->orWhere(function ($q2) {
-                    $q2->whereNotNull('municipality')->where('municipality', '!=', '');
-                });
-            })
-            ->orderBy('province')
-            ->orderByRaw('COALESCE(city, municipality)')
-            ->get()
-            ->groupBy('province');
+        $locations = Cache::remember('checkout.deliverable_locations', now()->addHours(6), function () {
+            return DeliverableCities::query()
+                ->select(
+                    'province',
+                    'city',
+                    'municipality',
+                    'rate',
+                    'area',
+                    'item_type',
+                    'outside_manila'
+                )
+                ->whereNotNull('province')
+                ->where('province', '!=', '')
+                ->where(function ($q) {
+                    $q->whereNotNull('city')->where('city', '!=', '')
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('municipality')->where('municipality', '!=', '');
+                    });
+                })
+                ->orderBy('province')
+                ->orderByRaw('COALESCE(city, municipality)')
+                ->get()
+                ->groupBy('province');
+        });
 
         // $locations = DeliverableCities::query()
         //     ->select('province', 'city', 'rate') //
@@ -822,8 +825,13 @@ class CartController extends Controller
 
 
 
-        $customer  = User::find(Auth::id());
-        $orders    = Cart::where('user_id',Auth::id())->where('qty', '>', 0)->get();    
+        $customer  = Auth::user();
+        $orders    = Cart::with(['product.photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }])
+            ->where('user_id', Auth::id())
+            ->where('qty', '>', 0)
+            ->get();
 
         // A completed checkout clears the cart. Do not show a stale checkout
         // page when the user navigates back after placing an order.
@@ -833,7 +841,7 @@ class CartController extends Controller
 
         $cart      = CouponCartDiscount::where('customer_id',Auth::id())->first();
 
-        $coupons = CouponCart::where('customer_id', Auth::id())->get();
+        $coupons = CouponCart::with('details')->where('customer_id', Auth::id())->get();
 
         $use_ecredit = session('use_ecredit');
 
