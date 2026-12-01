@@ -185,6 +185,11 @@
 							<div class="row justify-content-center mt-5">
 								<span style="font-size: 17px">Note: <span class="text-danger">The cart has an e-book, and will be placed directly on the mobile app. Physical books will be delivered on scheduled time.</span></span>
 							</div>
+
+								<div id="pickup-address-note" class="alert alert-danger mt-4 mb-0" role="note" style="display: none;">
+									<strong>Note:</strong><br>
+									For pickup, please proceed to the following address: 16 Jrich Building, Santo Domingo Avenue, cor. P. Florentino, Quezion City, 1114
+								</div>
 							@else
 								<div class="row justify-content-center">
 
@@ -214,6 +219,11 @@
 
 									{{-- <input type="hidden" name="shippingOption" id="shippingOption" value="d2d"> --}}
 
+								</div>
+
+								<div id="pickup-address-note" class="alert alert-danger mt-4 mb-0" role="note" style="display: none;">
+									<strong>Note:</strong><br>
+									For pickup, please proceed to the following address: 16 Jrich Building, Santo Domingo Avenue, cor. P. Florentino, Quezion City, 1114
 								</div>
 							@endif
 						</div>
@@ -726,6 +736,7 @@
 
 	function shipping_type(stype){
 		$('#shippingOption').val(stype);
+		$('#pickup-address-note').toggle(stype === 'pickup');
 	}
 
 	function compute_total(){

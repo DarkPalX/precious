@@ -15,19 +15,26 @@ use App\Models\{
 
 class Setting {
 
+    private static $infoCache;
+    private static $topBarCache;
+    private static $adsCache;
+    private static $footerCache;
+    private static $itemsLeftOnCartCache;
+
     public static function info() {
 
-        $setting = DB::table('settings')->first();
-        $setting->menu = DB::table('menus')->where('is_active', 1)->first();
-        return $setting;
+        if (self::$infoCache === null) {
+            self::$infoCache = DB::table('settings')->first();
+            self::$infoCache->menu = DB::table('menus')->where('is_active', 1)->first();
+        }
+
+        return self::$infoCache;
 
 	}
 
 	public static function getFaviconLogo()
     {
-        $settings = DB::table('settings')->where('id',1)->first();
-
-        return $settings;
+        return self::info();
     }
 
     public static function social_account($sm)
@@ -44,23 +51,29 @@ class Setting {
 
     public static function getTopBar()
     {
-        $top_bar = DB::table('pages')->where('slug', 'top-bar')->where('name', 'Top Bar')->first();
+        if (self::$topBarCache === null) {
+            self::$topBarCache = DB::table('pages')->where('slug', 'top-bar')->where('name', 'Top Bar')->first();
+        }
 
-        return $top_bar;
+        return self::$topBarCache;
     }
 
     public static function getAds()
     {
-        $ads = DB::table('pages')->where('slug', 'ads')->where('name', 'Ads')->first();
+        if (self::$adsCache === null) {
+            self::$adsCache = DB::table('pages')->where('slug', 'ads')->where('name', 'Ads')->first();
+        }
 
-        return $ads;
+        return self::$adsCache;
     }
 
     public static function getFooter()
     {
-        $footer = DB::table('pages')->where('slug', 'footer')->where('name', 'footer')->first();
+        if (self::$footerCache === null) {
+            self::$footerCache = DB::table('pages')->where('slug', 'footer')->where('name', 'footer')->first();
+        }
 
-        return $footer;
+        return self::$footerCache;
     }
 
     public static function productCategories()
@@ -117,9 +130,7 @@ class Setting {
 
     public static function get_company_logo_storage_path()
     {
-        $settings = DB::table('settings')->where('id',1)->first();
-
-        return asset('storage').'/logos/'.$settings->company_logo;
+        return asset('storage').'/logos/'.self::info()->company_logo;
     }
 
     public static function get_company_favicon_storage_path()
@@ -140,13 +151,20 @@ class Setting {
 
     public static function hasItemsLeftOnCart(){
 
-        $setting = \App\Models\Setting::first();
+        if (self::$itemsLeftOnCartCache !== null) {
+            return self::$itemsLeftOnCartCache;
+        }
+
+        $setting = self::info();
 
         $hoursAgo = now()->subHours($setting->cart_notification_duration);
     
-        $isLeftOnCart = Cart::where('created_at', '<', $hoursAgo )->where('user_id', auth()->user()->id ?? -1)->where('qty', '>', 0)->exists();
+        self::$itemsLeftOnCartCache = Cart::where('created_at', '<', $hoursAgo )
+            ->where('user_id', auth()->user()->id ?? -1)
+            ->where('qty', '>', 0)
+            ->exists();
 
-        return $isLeftOnCart;
+        return self::$itemsLeftOnCartCache;
     }
 
     public static function hasItemThreeDaysOnCart(){

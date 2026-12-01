@@ -15,7 +15,7 @@ use App\Models\Ecommerce\{
     ProductCategory, Product, ProductReview, CustomerFavorite, CustomerWishlist
 };
 
-use App\Models\{Page, Brand, BrandProductCategory};
+use App\Models\{Page, Brand, BrandProductCategory, CustomerLibrary};
 
 use DB, Str;
 
@@ -30,7 +30,18 @@ class ProductFrontController extends Controller
         $pageLimit = 12;
 
         // $products = Product::where('status','PUBLISHED');
-        $products = Product::where('status','PUBLISHED')->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book']);
+        $products = Product::with(['photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }, 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE')
+                    ->where(function ($promoQuery) {
+                        $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                            ->orWhereNull('applicable_product_type');
+                    });
+            }])
+            ->withAvg('reviews', 'rating')
+            ->where('status','PUBLISHED')
+            ->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book']);
 
         if($category){
             $productCategory  = ProductCategory::where('slug', $category)->first();
@@ -42,7 +53,6 @@ class ProductFrontController extends Controller
         }
 
 
-        $maxPrice = $products->max('price');
         $minPrice = 1;
 
         if($request->has('search')){
@@ -76,33 +86,78 @@ class ProductFrontController extends Controller
                 $price = explode(';',$request->price);
                 $products = $products->whereBetween('price',[$price[0],$price[1]]);
 
-                $productMaxPrice = $maxPrice;
-                $maxPrice = $price[1];
                 $minPrice = $price[0];
 
             }
 
-            $total_product = $products->count();
             $products = $products->orderBy('updated_at','desc')->paginate($pageLimit);
         }
         else{
-            $productMaxPrice = $maxPrice;
-            $minPrice = $minPrice;
-            $total_product = $products->count();
             $products = $products->orderBy('name','asc')->paginate($pageLimit);
         }
+
+        $this->preloadCatalogInventory($products);
 
         $page_type="physical";
 
         return view($this->folder.'.product-list',compact(
             'products',
             'page',
-            'total_product',
-            'maxPrice',
-            'minPrice',
-            'productMaxPrice',
             'page_type'
         ));
+    }
+
+    private function preloadCatalogInventory($products): void
+    {
+        $items = method_exists($products, 'getCollection')
+            ? $products->getCollection()
+            : $products;
+        $productIds = $items->pluck('id')->all();
+
+        if (empty($productIds)) {
+            return;
+        }
+
+        $incoming = DB::table('inventory_receiver_details')
+            ->leftJoin(
+                'inventory_receiver_header',
+                'inventory_receiver_details.header_id',
+                '=',
+                'inventory_receiver_header.id'
+            )
+            ->whereIn('inventory_receiver_details.product_id', $productIds)
+            ->where('inventory_receiver_header.status', 'POSTED')
+            ->select('inventory_receiver_details.product_id', DB::raw('SUM(inventory_receiver_details.inventory) as total'))
+            ->groupBy('inventory_receiver_details.product_id')
+            ->pluck('total', 'product_id');
+
+        $inCart = DB::table('ecommerce_shopping_cart')
+            ->whereIn('product_id', $productIds)
+            ->select('product_id', DB::raw('SUM(qty) as total'))
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id');
+
+        $outgoing = DB::table('ecommerce_sales_details')
+            ->leftJoin(
+                'ecommerce_sales_headers',
+                'ecommerce_sales_details.sales_header_id',
+                '=',
+                'ecommerce_sales_headers.id'
+            )
+            ->whereIn('ecommerce_sales_details.product_id', $productIds)
+            ->where('ecommerce_sales_headers.payment_status', 'PAID')
+            ->where('ecommerce_sales_headers.status', 'active')
+            ->select('ecommerce_sales_details.product_id', DB::raw('SUM(ecommerce_sales_details.qty) as total'))
+            ->groupBy('ecommerce_sales_details.product_id')
+            ->pluck('total', 'product_id');
+
+        foreach ($items as $product) {
+            $product->setAttribute(
+                'inventory',
+                (float) ($incoming[$product->id] ?? 0)
+                    - ((float) ($outgoing[$product->id] ?? 0) + (float) ($inCart[$product->id] ?? 0))
+            );
+        }
     }
 
     public function product_ebook_list(Request $request, $category = null)
@@ -116,7 +171,15 @@ class ProductFrontController extends Controller
         $pageLimit = 12;
 
         // $products = Product::where('status','PUBLISHED');
-        $products = Product::where('status','PUBLISHED')->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book']);
+        $products = Product::with(['photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }, 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE')
+                    ->whereIn('applicable_product_type', ['ebook', 'e-book']);
+            }])
+            ->withAvg('reviews', 'rating')
+            ->where('status','PUBLISHED')
+            ->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book']);
 
         if($category){
             $productCategory  = ProductCategory::where('slug', $category)->first();
@@ -128,7 +191,6 @@ class ProductFrontController extends Controller
         }
 
 
-        $maxPrice = $products->max('price');
         $minPrice = 1;
 
         if($request->has('search')){
@@ -162,31 +224,23 @@ class ProductFrontController extends Controller
                 $price = explode(';',$request->price);
                 $products = $products->whereBetween('price',[$price[0],$price[1]]);
 
-                $productMaxPrice = $maxPrice;
-                $maxPrice = $price[1];
                 $minPrice = $price[0];
 
             }
 
-            $total_product = $products->count();
             $products = $products->orderBy('updated_at','desc')->paginate($pageLimit);
         }
         else{
-            $productMaxPrice = $maxPrice;
-            $minPrice = $minPrice;
-            $total_product = $products->count();
             $products = $products->orderBy('name','asc')->paginate($pageLimit);
         }
+
+        $this->preloadCatalogInventory($products);
 
         $page_type="ebook";
 
         return view($this->folder.'.product-list',compact(
             'products',
             'page',
-            'total_product',
-            'maxPrice',
-            'minPrice',
-            'productMaxPrice',
             'page_type'
         ));
     }
@@ -352,24 +406,87 @@ class ProductFrontController extends Controller
 
     public function product_details($slug)
     {
-        $product = Product::where('slug', $slug)->first();
-        $categories = ProductCategory::where('parent_id', 0)->where('status', 'PUBLISHED')->orderBy('name', 'asc')->get();
-        $product_reviews = ProductReview::where('product_id', $product->id)->orderByDesc('updated_at')->get();
+        $product = Product::with([
+                'photos',
+                'category',
+                'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                },
+            ])
+            ->withAvg(['reviews as approved_rating' => function ($query) {
+                $query->where('status', 1);
+            }], 'rating')
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $product_reviews = $product->reviews()->orderByDesc('updated_at')->get();
 
         $page = new Page();
         $page->name = $product->name;
         
         $page_type = $product->book_type;
 
+        $alreadyPurchased = true;
+        if (in_array(strtolower($page_type), ['ebook', 'e-book']) && Auth::check()) {
+            $alreadyPurchased = !CustomerLibrary::where('user_id', Auth::id())
+                ->where('product_id', $product->id)
+                ->exists();
+        }
+
+        $isFavorite = Auth::check()
+            ? CustomerFavorite::where('product_id', $product->id)->where('customer_id', Auth::id())->exists()
+            : false;
+
         if(in_array(strtolower($page_type), ['ebook', 'e-book'])){
-            $relatedProducts = Product::where('category_id',$product->category_id)->where('id','<>',$product->id)->where('status','PUBLISHED')->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book'])->skip(0)->take(4)->get();
+            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                }])
+                ->withAvg(['reviews as approved_rating' => function ($query) {
+                    $query->where('status', 1);
+                }], 'rating')
+                ->where('category_id', $product->category_id)
+                ->where('id', '<>', $product->id)
+                ->where('status', 'PUBLISHED')
+                ->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book'])
+                ->take(4)
+                ->get();
         }
         else{
-            $relatedProducts = Product::where('category_id',$product->category_id)->where('id','<>',$product->id)->where('status','PUBLISHED')->skip(0)->take(4)->get();
+            $relatedProducts = Product::with(['photos', 'promos' => function ($query) {
+                    $query->where('status', 'ACTIVE');
+                }])
+                ->withAvg(['reviews as approved_rating' => function ($query) {
+                    $query->where('status', 1);
+                }], 'rating')
+                ->where('category_id', $product->category_id)
+                ->where('id', '<>', $product->id)
+                ->where('status', 'PUBLISHED')
+                ->take(4)
+                ->get();
         }
 
+        $bundles = Product::with(['photos', 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE');
+            }])
+            ->whereStatus('PUBLISHED')
+            ->where('is_bundle', 1)
+            ->whereRaw('FIND_IN_SET(?, bundle_products)', [$product->id])
+            ->take(4)
+            ->get();
 
-        return view($this->folder.'.product-details',compact('product','page', 'relatedProducts', 'categories', 'product_reviews', 'page_type'));
+        $wishlistProductIds = Auth::check()
+            ? CustomerWishlist::where('customer_id', Auth::id())
+                ->whereIn('product_id', collect([$product])->concat($bundles)->pluck('id'))
+                ->pluck('product_id')
+                ->all()
+            : [];
+
+        $this->preloadCatalogInventory(collect([$product])->concat($relatedProducts)->concat($bundles));
+
+        return view($this->folder.'.product-details', compact(
+            'product', 'page', 'relatedProducts', 'bundles', 'product_reviews',
+            'page_type', 'alreadyPurchased', 'isFavorite', 'wishlistProductIds'
+        ));
     }
 
 

@@ -63,7 +63,7 @@
                         <div id="top-cart" class="header-misc-icon">
                             <a href="javascript:;" class="side-panel-trigger">
                                 <i class="icon-line-bag"></i>
-                                <span class="top-cart-number bg-danger">{{ Setting::EcommerceCartTotalItems() }}</span>
+                                <span class="top-cart-number bg-danger">{{ $cartTotalItems ?? Setting::EcommerceCartTotalItems() }}</span>
                             </a>
                         </div>
                     @endif
@@ -230,7 +230,7 @@
             
             @if(Setting::hasItemsLeftOnCart())
                 <div class="alert alert-warning alert-dismissible alert-xs fade show mt-2" role="alert">
-                    <strong>Check your cart!</strong> there are items left for ({{  \App\Models\Setting::first()->cart_notification_duration }}) hours. Please take an action before the system automatically delete the item/s.
+                    <strong>Check your cart!</strong> there are items left for ({{  \Setting::info()->cart_notification_duration }}) hours. Please take an action before the system automatically delete the item/s.
                 </div>
             @endif
 

@@ -16,12 +16,25 @@
 			============================================= -->
 			<div class="top-cart-items" id="top-cart-items">
 				@php
-					if(Auth::check()){
+					if(isset($orders) && $orders instanceof \Illuminate\Support\Collection){
+						$cartx = $orders;
+					} elseif(Auth::check()){
 					\App\Models\Ecommerce\Cart::where('user_id', auth()->id())
 						->where('qty', '>', \App\Models\Ecommerce\Cart::MAX_ITEM_QUANTITY)
 						->update(['qty' => \App\Models\Ecommerce\Cart::MAX_ITEM_QUANTITY]);
 
-						$cartx = \App\Models\Ecommerce\Cart::with('product')
+						$cartx = \App\Models\Ecommerce\Cart::with([
+								'product.photos' => function ($query) {
+									$query->where('is_primary', 1);
+									},
+								'product.promos' => function ($query) {
+									$query->where('status', 'ACTIVE')
+										->where(function ($promoQuery) {
+											$promoQuery->where('applicable_product_type', '<>', 'ebook')
+												->orWhereNull('applicable_product_type');
+										});
+									},
+							])
 							->where('user_id', auth()->id())
 							->where('qty', '>', 0)
 							->get()
@@ -42,6 +55,8 @@
 						}
 						session(['cart' => $guestCart]);
 					}
+
+					\App\Models\Ecommerce\Product::preloadInventory(collect($cartx)->pluck('product')->filter());
 					
 					$carttotal = 0;
 					$totalsaved = 0;
