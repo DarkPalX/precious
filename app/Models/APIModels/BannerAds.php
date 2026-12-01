@@ -59,7 +59,7 @@ class BannerAds extends Model
             ->whereNull('mob_ban.deleted_at')
 
             ->orderBy('mob_ban.order', 'ASC')
-            ->limit(5);
+            ->limit(15);
 
         return $query->get();
     });
@@ -97,7 +97,7 @@ class BannerAds extends Model
             ->whereNull('mob_ban.deleted_at')
 
             ->orderBy('mob_ban.order', 'ASC')
-            ->limit(10);
+            ->limit(15);
 
         return $query->get();
     });
