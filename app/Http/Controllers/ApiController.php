@@ -3068,7 +3068,30 @@ public function validateCouponCode(Request $request){
 
   }
 
-  //Set Deleted Message===================================================
+
+//GET BOOK TAG LIST==================================================================
+public function getBookTagList(Request $request){
+
+  $Books = new Book();
+
+  $response = "Failed";
+  $responseMessage = "";
+ 
+  // $data['Status'] = 'All';
+  
+  $data['ProductID'] = $request->post('ProductID');
+  $data['Status'] =1; // Active
+  $data['SearchText'] = '';
+
+  $data["PageNo"] = 0;
+  $data["Limit"] = 0;
+
+  $result=$Books->getBookTagList();  
+
+  return response()->json($result); 
+  }
+
+  //SET DELETE MESSAGE===================================================
   public function deleteReadMessageNotification(Request $request){
 
   $Messages = new Messages();
