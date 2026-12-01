@@ -2019,30 +2019,23 @@ public function getAudioBookList(Request $request)
 
 
 //BOOK TAG LIST==================================================================
-public function getBookTagList(Request $request){
+public function getBookTagList(Request $request)
+{
+    $ProductID = (int) $request->post('ProductID', 0);
 
-  $Books = new Book();
+    if ($ProductID <= 0) {
+        return response()->json([
+            'status' => 'Failed',
+            'message' => 'ProductID is required.'
+        ]);
+    }
 
-  $response = "Failed";
-  $responseMessage = "";
- 
-  // $data['Status'] = 'All';
-  $data['ProductID']=0;
-   if(isset($data['ProductID'])){
-       $data['ProductID'] = $request->post('ProductID');
-   }
-     
+    $Books = new Book();
 
-  $data['Status'] =1; // Active
-  $data['SearchText'] = '';
+    $result = $Books->getBookTagList($ProductID);
 
-  $data["PageNo"] = 0;
-  $data["Limit"] = 0;
-
-  $result=$Books->getBookTagList($data['ProductID']);  
-
-  return response()->json($result); 
- }
+    return response()->json($result);
+}
 
 //CATALOGUE BOOK LIST==================================================================
 public function getAllBookHeaderCatalogueList(Request $request){
