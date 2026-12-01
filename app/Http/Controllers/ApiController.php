@@ -3122,24 +3122,6 @@ public function getBookTagList(Request $request){
 
   }
 
-// //BOOK TAG LIST==================================================================
-// public function getBookTagList(Request $request)
-// {
-//     $ProductID = (int) $request->post('ProductID', 0);
-
-//     if ($ProductID <= 0) {
-//         return response()->json([
-//             'status' => 'Failed',
-//             'message' => 'ProductID is required.'
-//         ]);
-//     }
-
-//     $Books = new Book();
-//     $result = $Books->getBookTagList($ProductID);
-
-//     return response()->json($result);
-// }
-
 //COMPANY ABOUT=====================================================================
 public function getCompanyAboutUs(Request $request){
 
