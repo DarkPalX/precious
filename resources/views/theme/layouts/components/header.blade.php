@@ -63,7 +63,7 @@
                         <div id="top-cart" class="header-misc-icon">
                             <a href="javascript:;" class="side-panel-trigger">
                                 <i class="icon-line-bag"></i>
-                                <span class="top-cart-number bg-danger">{{ Setting::EcommerceCartTotalItems() }}</span>
+                                <span class="top-cart-number bg-danger">{{ $cartTotalItems ?? Setting::EcommerceCartTotalItems() }}</span>
                             </a>
                         </div>
                     @endif

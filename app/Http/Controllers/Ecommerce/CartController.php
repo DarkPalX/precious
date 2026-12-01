@@ -912,9 +912,18 @@ class CartController extends Controller
 
 
         $customer  = Auth::user();
-        $orders    = Cart::with(['product.photos' => function ($query) {
-                $query->where('is_primary', 1);
-            }])
+        $orders    = Cart::with([
+                'product.photos' => function ($query) {
+                    $query->where('is_primary', 1);
+                },
+                'product.promos' => function ($query) {
+                    $query->where('status', 'ACTIVE')
+                        ->where(function ($promoQuery) {
+                            $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                                ->orWhereNull('applicable_product_type');
+                        });
+                    },
+            ])
             ->where('user_id', Auth::id())
             ->where('qty', '>', 0)
             ->get();
@@ -924,6 +933,9 @@ class CartController extends Controller
         if ($orders->isEmpty()) {
             return redirect()->route('product.front.list');
         }
+
+        $this->preloadCartProductInventory($orders);
+        $cartTotalItems = $orders->sum('qty');
 
         $cart      = CouponCartDiscount::where('customer_id',Auth::id())->first();
 
@@ -961,7 +973,7 @@ class CartController extends Controller
 
         // $lbc_provinces = LBCHelper::provinces();
 
-        return view('theme.pages.ecommerce.checkout', compact('orders', 'cart', 'coupons', 'customer', 'page', 'locations', 'use_ecredit', 'has_ebook', 'has_physical', 'setting'));
+        return view('theme.pages.ecommerce.checkout', compact('orders', 'cart', 'coupons', 'customer', 'page', 'locations', 'use_ecredit', 'has_ebook', 'has_physical', 'setting', 'cartTotalItems'));
         // return view('theme.pages.ecommerce.checkout', compact('orders', 'cart', 'coupons', 'customer', 'page', 'provinces', 'cities', 'use_ecredit', 'has_ebook'));
         // return view('theme.pages.ecommerce.checkout', compact('orders', 'cart', 'coupons', 'customer', 'page', 'lbc_provinces'));
     }

@@ -16,7 +16,9 @@
 			============================================= -->
 			<div class="top-cart-items" id="top-cart-items">
 				@php
-					if(Auth::check()){
+					if(isset($orders) && $orders instanceof \Illuminate\Support\Collection){
+						$cartx = $orders;
+					} elseif(Auth::check()){
 					\App\Models\Ecommerce\Cart::where('user_id', auth()->id())
 						->where('qty', '>', \App\Models\Ecommerce\Cart::MAX_ITEM_QUANTITY)
 						->update(['qty' => \App\Models\Ecommerce\Cart::MAX_ITEM_QUANTITY]);
