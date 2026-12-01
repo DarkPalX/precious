@@ -184,10 +184,16 @@ Route::post('/get-city-list',[
 ]);
 
 //LIBRARY =========================================================================
+
 Route::post('/get-all-my-library-data',[
    'uses'=>'App\Http\Controllers\ApiController@getAllCustomerLibraryAPIData',
    'as'=> 'get-all-my-library-data'
 ]);
+
+// Route::post('/get-library-list',[
+//    'uses'=>'App\Http\Controllers\ApiController@getCustomerLibraryList',
+//    'as'=> 'get-library-list'
+// ]);
 
 Route::post('/get-all-product-info-data',[
    'uses'=>'App\Http\Controllers\ApiController@getCustomerProductAPIInfoData',
@@ -204,13 +210,13 @@ Route::post('/check-book-allow-download',[
    'as'=> 'check-book-allow-download'
 ]);
 
-// PAYMENT LIST OPTION===================================================================
+// PAYMENT OPTION===================================================================
 Route::post('get-payment-option-list',[
     'uses'=>'App\Http\Controllers\ApiController@getPaymentOptionList',
     'as'=> 'get-payment-option-list'
 ]);
 
-// PAYPAL  PAYMENT SETTINGS===================================================================
+// PAYPAL  SETTINGS===================================================================
 Route::post('get-paypal-setting',[
     'uses'=>'App\Http\Controllers\ApiController@getPayPalSettings',
     'as'=> 'get-paypal-setting'
@@ -222,7 +228,12 @@ Route::post('get-showhide-setting',[
     'as'=> 'get-showhide-setting'
 ]);
 
-//BOOKMARKS===========================================================================
+//BOOKMARKS ========================================================================
+// Route::post('/check-has-book-mark',[
+//    'uses'=>'App\Http\Controllers\ApiController@checkBookHasBookMark',
+//    'as'=> 'check-has-book-mark'
+// ]);
+
 Route::post('/save-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@saveBookMarks',
    'as'=> 'save-book-marks'
@@ -232,6 +243,18 @@ Route::post('/get-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@getBookMarks',
    'as'=> 'get-book-marks'
 ]);
+
+// //FAVORITE===========================================================================
+// Route::post('/get-favorite-list',[
+//    'uses'=>'App\Http\Controllers\ApiController@getCustomerFavoriteList',
+//    'as'=> 'get-favorite-list'
+// ]);
+
+// Route::post('/add-to-favorites',[
+//    'uses'=>'App\Http\Controllers\ApiController@addToFavorites',
+//    'as'=> 'add-to-favorites'
+// ]);
+
 
 //CART===============================================================================
 Route::post('/get-cart-list',[
@@ -361,17 +384,6 @@ Route::post('/post-comment-review',[
    'as'=> 'post-comment-review'
 ]);
 
-// REPLY  COMMENT===================================================================
-Route::post('/get-review-reply-list',[
-   'uses'=>'App\Http\Controllers\ApiController@getBookReviewReply',
-   'as'=> 'get-review-reply-list'
-]);
-
-Route::post('/post-comment-review-reply',[
-   'uses'=>'App\Http\Controllers\ApiController@doPostCommentReviewReply',
-   'as'=> 'post-comment-review-reply'
-]);
-
 //BANNER ADS==========================================================================
 
 //SLIDER IMAGE ONLY
@@ -468,7 +480,7 @@ Route::post('/delete-message-notification',[
    'as'=> 'delete-message-notification'
 ]);
 
-//UPLOAD IMAGE APP PAYMENT====================================================================
+//UPLOAD IMAGE PAYMENT====================================================================
 Route::post('/upload-image-payment',[
    'uses'=>'App\Http\Controllers\ApiController@uploadPaymentImage',
    'as'=> 'upload-image-payment'
@@ -495,11 +507,11 @@ Route::get('/get-company-terms-condition',[
    'as'=> 'get-company-terms-condition'
 ]);
 
-
-//BOOK TAG INFO=============================================================================
-Route::post('/get-book-tags',[
-   'uses'=>'App\Http\Controllers\ApiController@getBookTagList',
-   'as'=> 'get-book-tags'
+//APP CHECKING APP VERSION INFO
+//========================================================================
+Route::post('/check-app-version-info',[
+   'uses'=>'App\Http\Controllers\ApiController@CheckAppUpdate',
+   'as'=> 'check-app-version-info'
 ]);
 
 
@@ -509,22 +521,13 @@ Route::post('/get-mobile-setting-info',[
    'as'=> 'get-mobile-setting-info'
 ]);
 
-// ADS SETTINGS=================================================================================
-Route::post('/get-ads-setting-info',[
-   'uses'=>'App\Http\Controllers\ApiController@getAdsSettingsInformation',
-   'as'=> 'get-ads-setting-info'
-]);
+// //EPUB VIEWER=============================================================================
+// Route::get('/show-viewer',[
+//    'uses'=>'App\Http\Controllers\ApiController@showViewerEpub',
+//    'as'=> 'show-viewer'
+// ]);
 
-
-//APP CHECKING APP VERSION INFO
-//========================================================================
-Route::post('/check-app-version-info',[
-   'uses'=>'App\Http\Controllers\ApiController@CheckAppUpdate',
-   'as'=> 'check-app-version-info'
-]);
-
-
-//CHECK SERVER and LARAVEL STATUS ====================================================================
+//CHECK SERVER and LARAVEL STATUS
 Route::get('/health', function () {
     try {
         DB::connection()->getPdo();
