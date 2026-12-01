@@ -190,11 +190,6 @@ Route::post('/get-all-my-library-data',[
    'as'=> 'get-all-my-library-data'
 ]);
 
-// Route::post('/get-library-list',[
-//    'uses'=>'App\Http\Controllers\ApiController@getCustomerLibraryList',
-//    'as'=> 'get-library-list'
-// ]);
-
 Route::post('/get-all-product-info-data',[
    'uses'=>'App\Http\Controllers\ApiController@getCustomerProductAPIInfoData',
    'as'=> 'get-all-product-info-data'
@@ -228,12 +223,6 @@ Route::post('get-showhide-setting',[
     'as'=> 'get-showhide-setting'
 ]);
 
-//BOOKMARKS ========================================================================
-// Route::post('/check-has-book-mark',[
-//    'uses'=>'App\Http\Controllers\ApiController@checkBookHasBookMark',
-//    'as'=> 'check-has-book-mark'
-// ]);
-
 Route::post('/save-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@saveBookMarks',
    'as'=> 'save-book-marks'
@@ -243,18 +232,6 @@ Route::post('/get-book-marks',[
    'uses'=>'App\Http\Controllers\ApiController@getBookMarks',
    'as'=> 'get-book-marks'
 ]);
-
-// //FAVORITE===========================================================================
-// Route::post('/get-favorite-list',[
-//    'uses'=>'App\Http\Controllers\ApiController@getCustomerFavoriteList',
-//    'as'=> 'get-favorite-list'
-// ]);
-
-// Route::post('/add-to-favorites',[
-//    'uses'=>'App\Http\Controllers\ApiController@addToFavorites',
-//    'as'=> 'add-to-favorites'
-// ]);
-
 
 //CART===============================================================================
 Route::post('/get-cart-list',[
@@ -520,12 +497,6 @@ Route::post('/get-mobile-setting-info',[
    'uses'=>'App\Http\Controllers\ApiController@getMobileSettingsInformation',
    'as'=> 'get-mobile-setting-info'
 ]);
-
-// //EPUB VIEWER=============================================================================
-// Route::get('/show-viewer',[
-//    'uses'=>'App\Http\Controllers\ApiController@showViewerEpub',
-//    'as'=> 'show-viewer'
-// ]);
 
 //CHECK SERVER and LARAVEL STATUS
 Route::get('/health', function () {

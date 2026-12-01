@@ -925,31 +925,6 @@ public function getDetailsCatalogueList($data){
 
   }
 
-// public function saveReadBookCount($data)
-// {
-//     $ProductID = $data['ProductID'];
-
-//     DB::transaction(function () use ($ProductID) {
-
-//         DB::table('products')
-//             ->where('id', $ProductID)
-//             ->increment('read_count');
-        
-
-//         //SAVE DETAILS
-//         DB::table('readcount_details')->insert([
-//             'product_id' => $ProductID,
-//             'read_count' => 1,
-//             'created_at' => now(),
-//             'deleted_at' => null,
-//         ]);
-
-
-
-//     });
-// }
-
-
 public function saveReadBookCount($data)
 {
     $ProductID = $data['ProductID'];
