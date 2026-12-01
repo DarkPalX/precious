@@ -162,8 +162,12 @@ class Product extends Model
         }
     }
 
-    public function getInventoryAttribute()
+    public function getInventoryAttribute($value = null)
     {
+        if ($value !== null) {
+            return (int) $value;
+        }
+
         $in = \DB::table('inventory_receiver_details')
             ->leftJoin(
                 'inventory_receiver_header',
@@ -414,8 +418,12 @@ class Product extends Model
         return $this->hasMany('App\Models\Ecommerce\ProductReview');
     }
 
-    public function getRatingAttribute()
+    public function getRatingAttribute($value = null)
     {
+        if (array_key_exists('reviews_avg_rating', $this->attributes)) {
+            return $this->attributes['reviews_avg_rating'];
+        }
+
         return $this->reviews->avg('rating');
     }
 
@@ -483,28 +491,21 @@ class Product extends Model
 
     public function getEbookDiscountedPriceAttribute()
     {
-        $promoProducts = PromoProducts::where('product_id', $this->id);
-
-        $arr_promos = [];
-
-        if ($promoProducts->count() > 0) {
-            $products = $promoProducts->get();
-
-            foreach ($products as $product) {
-                array_push($arr_promos, $product->promo_id);
-            }
+        if ($this->relationLoaded('promos')) {
+            $promos = $this->promos;
+        } else {
+            $promos = $this->promos()
+                ->where('status', 'ACTIVE')
+                ->whereIn('applicable_product_type', ['ebook', 'e-book'])
+                ->get();
         }
 
-        $promos = Promo::whereIn('id', $arr_promos)
-            ->whereNull('deleted_at')
+        $discount = $promos
             ->where('status', 'ACTIVE')
-            ->where(function ($query) {
-                $query->where('applicable_product_type', 'ebook')
-                    ->orWhere('applicable_product_type', 'e-book');
-            });
+            ->whereIn('applicable_product_type', ['ebook', 'e-book'])
+            ->max('discount');
 
-        if ($promos->count() > 0) {
-            $discount = $promos->max('discount');
+        if ($discount) {
 
             $percentage = ($discount / 100);
             $discountedAmount = ($this->ebook_price * $percentage);

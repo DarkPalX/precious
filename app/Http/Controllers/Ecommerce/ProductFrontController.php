@@ -30,7 +30,18 @@ class ProductFrontController extends Controller
         $pageLimit = 12;
 
         // $products = Product::where('status','PUBLISHED');
-        $products = Product::where('status','PUBLISHED')->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book']);
+        $products = Product::with(['photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }, 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE')
+                    ->where(function ($promoQuery) {
+                        $promoQuery->where('applicable_product_type', '<>', 'ebook')
+                            ->orWhereNull('applicable_product_type');
+                    });
+            }])
+            ->withAvg('reviews', 'rating')
+            ->where('status','PUBLISHED')
+            ->whereRaw('LOWER(book_type) NOT IN (?, ?)', ['ebook', 'e-book']);
 
         if($category){
             $productCategory  = ProductCategory::where('slug', $category)->first();
@@ -42,7 +53,6 @@ class ProductFrontController extends Controller
         }
 
 
-        $maxPrice = $products->max('price');
         $minPrice = 1;
 
         if($request->has('search')){
@@ -76,33 +86,76 @@ class ProductFrontController extends Controller
                 $price = explode(';',$request->price);
                 $products = $products->whereBetween('price',[$price[0],$price[1]]);
 
-                $productMaxPrice = $maxPrice;
-                $maxPrice = $price[1];
                 $minPrice = $price[0];
 
             }
 
-            $total_product = $products->count();
             $products = $products->orderBy('updated_at','desc')->paginate($pageLimit);
         }
         else{
-            $productMaxPrice = $maxPrice;
-            $minPrice = $minPrice;
-            $total_product = $products->count();
             $products = $products->orderBy('name','asc')->paginate($pageLimit);
         }
+
+        $this->preloadCatalogInventory($products);
 
         $page_type="physical";
 
         return view($this->folder.'.product-list',compact(
             'products',
             'page',
-            'total_product',
-            'maxPrice',
-            'minPrice',
-            'productMaxPrice',
             'page_type'
         ));
+    }
+
+    private function preloadCatalogInventory($products): void
+    {
+        $items = $products->getCollection();
+        $productIds = $items->pluck('id')->all();
+
+        if (empty($productIds)) {
+            return;
+        }
+
+        $incoming = DB::table('inventory_receiver_details')
+            ->leftJoin(
+                'inventory_receiver_header',
+                'inventory_receiver_details.header_id',
+                '=',
+                'inventory_receiver_header.id'
+            )
+            ->whereIn('inventory_receiver_details.product_id', $productIds)
+            ->where('inventory_receiver_header.status', 'POSTED')
+            ->select('inventory_receiver_details.product_id', DB::raw('SUM(inventory_receiver_details.inventory) as total'))
+            ->groupBy('inventory_receiver_details.product_id')
+            ->pluck('total', 'product_id');
+
+        $inCart = DB::table('ecommerce_shopping_cart')
+            ->whereIn('product_id', $productIds)
+            ->select('product_id', DB::raw('SUM(qty) as total'))
+            ->groupBy('product_id')
+            ->pluck('total', 'product_id');
+
+        $outgoing = DB::table('ecommerce_sales_details')
+            ->leftJoin(
+                'ecommerce_sales_headers',
+                'ecommerce_sales_details.sales_header_id',
+                '=',
+                'ecommerce_sales_headers.id'
+            )
+            ->whereIn('ecommerce_sales_details.product_id', $productIds)
+            ->where('ecommerce_sales_headers.payment_status', 'PAID')
+            ->where('ecommerce_sales_headers.status', 'active')
+            ->select('ecommerce_sales_details.product_id', DB::raw('SUM(ecommerce_sales_details.qty) as total'))
+            ->groupBy('ecommerce_sales_details.product_id')
+            ->pluck('total', 'product_id');
+
+        foreach ($items as $product) {
+            $product->setAttribute(
+                'inventory',
+                (float) ($incoming[$product->id] ?? 0)
+                    - ((float) ($outgoing[$product->id] ?? 0) + (float) ($inCart[$product->id] ?? 0))
+            );
+        }
     }
 
     public function product_ebook_list(Request $request, $category = null)
@@ -116,7 +169,15 @@ class ProductFrontController extends Controller
         $pageLimit = 12;
 
         // $products = Product::where('status','PUBLISHED');
-        $products = Product::where('status','PUBLISHED')->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book']);
+        $products = Product::with(['photos' => function ($query) {
+                $query->where('is_primary', 1);
+            }, 'promos' => function ($query) {
+                $query->where('status', 'ACTIVE')
+                    ->whereIn('applicable_product_type', ['ebook', 'e-book']);
+            }])
+            ->withAvg('reviews', 'rating')
+            ->where('status','PUBLISHED')
+            ->whereRaw('LOWER(book_type) IN (?, ?)', ['ebook', 'e-book']);
 
         if($category){
             $productCategory  = ProductCategory::where('slug', $category)->first();
@@ -128,7 +189,6 @@ class ProductFrontController extends Controller
         }
 
 
-        $maxPrice = $products->max('price');
         $minPrice = 1;
 
         if($request->has('search')){
@@ -162,31 +222,23 @@ class ProductFrontController extends Controller
                 $price = explode(';',$request->price);
                 $products = $products->whereBetween('price',[$price[0],$price[1]]);
 
-                $productMaxPrice = $maxPrice;
-                $maxPrice = $price[1];
                 $minPrice = $price[0];
 
             }
 
-            $total_product = $products->count();
             $products = $products->orderBy('updated_at','desc')->paginate($pageLimit);
         }
         else{
-            $productMaxPrice = $maxPrice;
-            $minPrice = $minPrice;
-            $total_product = $products->count();
             $products = $products->orderBy('name','asc')->paginate($pageLimit);
         }
+
+        $this->preloadCatalogInventory($products);
 
         $page_type="ebook";
 
         return view($this->folder.'.product-list',compact(
             'products',
             'page',
-            'total_product',
-            'maxPrice',
-            'minPrice',
-            'productMaxPrice',
             'page_type'
         ));
     }
