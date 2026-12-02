@@ -371,8 +371,26 @@ class ReportsController extends Controller
                 ->make(true);
         }
 
+        $customers = User::query()
+            ->where('role_id', 6)
+            ->orderBy('name')
+            ->selectRaw("name, TRIM(CONCAT(COALESCE(firstname, ''), ' ', COALESCE(lastname, ''))) as fullname")
+            ->toBase()
+            ->get();
+
+        $products = Product::query()
+            ->orderBy('name')
+            ->toBase()
+            ->pluck('name');
+
+        $categories = ProductCategory::query()
+            ->orderBy('name')
+            ->toBase()
+            ->get(['id', 'name']);
+
         return view('admin.ecommerce.reports.sales-transaction', compact(
-            'startDate', 'endDate', 'customer', 'product', 'category', 'status'
+            'startDate', 'endDate', 'customer', 'product', 'category', 'status',
+            'customers', 'products', 'categories'
         ));
     }
 
@@ -1197,8 +1215,28 @@ class ReportsController extends Controller
                 ->make(true);
         }
 
+        // Keep the filter options lightweight. Loading full Eloquent models in
+        // the Blade view can exhaust memory on production-sized datasets.
+        $customers = User::query()
+            ->where('role_id', 6)
+            ->orderBy('name')
+            ->selectRaw("name, TRIM(CONCAT(COALESCE(firstname, ''), ' ', COALESCE(lastname, ''))) as fullname")
+            ->toBase()
+            ->get();
+
+        $products = Product::query()
+            ->orderBy('name')
+            ->toBase()
+            ->pluck('name');
+
+        $categories = ProductCategory::query()
+            ->orderBy('name')
+            ->toBase()
+            ->get(['id', 'name']);
+
         return view('admin.ecommerce.reports-mobile.sales-transaction', compact(
-            'startDate', 'endDate', 'customer', 'product', 'category', 'status'
+            'startDate', 'endDate', 'customer', 'product', 'category', 'status',
+            'customers', 'products', 'categories'
         ));
     }
 

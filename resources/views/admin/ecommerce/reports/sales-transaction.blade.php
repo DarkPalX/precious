@@ -25,7 +25,6 @@
                 <td>
                     <select style="font-size:12px;width: 140px;" name="customer" id="customer" class="form-control input-sm">
                         <option value="">Select</option>
-                        @php $customers = \App\Models\User::where('role_id','6')->orderBy('name')->get(); @endphp
                         @forelse($customers as $cu)
                             <option value="{{$cu->fullname}}" @if(isset($customer) and $customer == $cu->fullname) selected="selected" @endif>{{$cu->name}}</option>
                         @empty
@@ -35,9 +34,8 @@
                 <td>
                     <select style="font-size:12px;width: 140px;" name="product" id="product" class="form-control input-sm">
                         <option value="">Select</option>
-                        @php $products = \App\Models\Ecommerce\Product::orderBy('name')->get(); @endphp
                         @forelse($products as $p)
-                            <option value="{{$p->name}}" @if(isset($product) and $product == $p->name) selected="selected" @endif>{{$p->name}}</option>
+                            <option value="{{$p}}" @if(isset($product) and $product == $p) selected="selected" @endif>{{$p}}</option>
                         @empty
                         @endforelse
                     </select>
@@ -45,7 +43,6 @@
                 <td>
                     <select style="font-size:12px;width: 140px;" name="category" id="category" class="form-control input-sm">
                         <option value="">Select</option>
-                        @php $categories = \App\Models\Ecommerce\ProductCategory::orderBy('name')->get(); @endphp
                         @forelse($categories as $c)
                             <option value="{{$c->id}}" @if(isset($category) && $category == $c->id) selected="selected" @endif>{{$c->name}}</option>
                         @empty
