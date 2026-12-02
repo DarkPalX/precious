@@ -1068,15 +1068,13 @@ public function saveReadBookCount($data)
 
  
 
- public function getBookTagList($ProductID)
+public function getBookTagList($ProductID)
 {
-     $book_tag_list =  DB::table('product_tags')
+    return DB::table('product_tags')
         ->where('product_id', $ProductID)
         ->whereNull('deleted_at')
         ->orderBy('id', 'ASC')
         ->get();
-
-         return $book_tag_list;
 }
 
 }
