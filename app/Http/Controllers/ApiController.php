@@ -3078,7 +3078,8 @@ public function getBookTagList(Request $request){
   $responseMessage = "";
    
   $data['ProductID'] = $request->post('ProductID');
-
+  $data['ProductID']=153;
+  
    if(empty($data['ProductID'])){
       $ResponseMessage = 'ProductID is required.';
        return response()->json([
@@ -3087,7 +3088,7 @@ public function getBookTagList(Request $request){
        ]);
     }
  
-  $data['ProductID']=153;
+  
   $result=$Books->getBookTagList($data['ProductID']);  
 
   return response()->json($result); 
