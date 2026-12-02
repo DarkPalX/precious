@@ -124,7 +124,7 @@
                             <span class="text-danger">{{ $message }}</span>
                         @enderror
                         <p class="tx-10">
-                            Required image dimension: {{ env('MOBILE_MAIN_BANNER_WIDTH') }}px by {{ env('MOBILE_MAIN_BANNER_HEIGHT') }}px <br /> Maximum file size: 1MB <br /> Required file type: .jpeg .png
+                            Required image dimension: {{ env('MOBILE_MAIN_BANNER_WIDTH') }}px by {{ env('MOBILE_MAIN_BANNER_HEIGHT') }}px <br /> Maximum file size: 1MB <br /> Required file type: .jpeg .png <br /> Maximum images: 15
                         </p>
                     </div>
                     <div class="form-group mg-b-0" id="videoDiv" @if(is_banner_type($mobile_album, $errors)) style="display: none;" @endif>
@@ -387,6 +387,12 @@
                 // validate_images(evt, upload_image);
 
                 let files = evt.target.files;
+                let currentImageCount = $('#banners .image_path').length;
+                if (currentImageCount + files.length > 15) {
+                    alert('You can upload a maximum of 15 images per album.');
+                    $(this).val('');
+                    return;
+                }
                 let maxSize = 2;
                 let validateFileTypes = ["image/jpeg", "image/png"];
                 let requiredWidth = "{{ env('MOBILE_MAIN_BANNER_WIDTH') }}";

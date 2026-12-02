@@ -59,9 +59,10 @@ class MobileAlbum extends Model
             'transition_out' => 'required',
             'transition' => 'required|numeric|min:2|max:10',
             'banner_type' => '',
-            'banners' => 'required|array|min:'.$minBanner
+            'banners' => 'required|array|min:'.$minBanner.'|max:15'
         ], [
             'banners.required' => 'Please upload at least '. $minBanner .' banner.',
+            'banners.max' => 'You can upload a maximum of 15 images per album.',
         ], [
             'name' => 'Album name'
         ]);
