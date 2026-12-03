@@ -462,8 +462,8 @@ public function getTopReadsBookList($data){
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
 
-                COALESCE(cl.product_id, 0) AS product_library_exist,
-                COALESCE(cf.product_id, 0) AS product_favorite_exist,
+                (cl.product_id IS NOT NULL) AS product_library_exist,
+                (cf.product_id IS NOT NULL) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
