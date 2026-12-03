@@ -43,14 +43,13 @@ class Library extends Model
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
 
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
-
-            ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
-                $join->on('cl.product_id', '=', 'prds.id')
-                     ->where('cl.user_id', '=', $UserID);
+            
+            ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
+                $join->on('bm.product_id', '=', 'prds.id')
+                     ->where('bm.customer_id', '=', $UserID);
             })
 
-          
-           ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
                      ->where('cf.user_id', '=', $UserID);
             })
