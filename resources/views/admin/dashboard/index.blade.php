@@ -34,7 +34,7 @@
                             <div class="card dashboard-widget">
                                 <a href="{{route('pages.index')}}">
                                     <div class="card-body">
-                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="layers" class="mg-r-6"></i> {{ Page::totalPages() }}</h4>
+                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="layers" class="mg-r-6"></i> {{ $pages->total }}</h4>
                                         <span class="tx-uppercase tx-11 tx-spacing-1 tx-color-02 tx-semibold">Total Pages</span>
                                     </div>
                                 </a>
@@ -46,7 +46,7 @@
                             <div class="card dashboard-widget">
                                 <a href="{{ route('albums.index') }}">
                                     <div class="card-body">
-                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="image" class="mg-r-6"></i> {{ Album::totalAlbums() }}</h4>
+                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="image" class="mg-r-6"></i> {{ $albums->active + $albums->deleted }}</h4>
                                         <span class="tx-uppercase tx-11 tx-spacing-1 tx-color-02 tx-semibold">Total Banner
                                     Albums</span>
                                     </div>
@@ -59,7 +59,7 @@
                             <div class="card dashboard-widget">
                                 <a href="{{ route('news.index') }}">
                                     <div class="card-body">
-                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="edit" class="mg-r-6"></i> {{ Article::totalArticles() }}</h4>
+                                        <h4 class="tx-bold mg-b-5 lh-1"><i data-feather="edit" class="mg-r-6"></i> {{ $articles->total }}</h4>
                                         <span class="tx-uppercase tx-11 tx-spacing-1 tx-color-02 tx-semibold">Total
                                     News</span>
                                     </div>
@@ -81,28 +81,28 @@
                                     <div class="card-body" style="height:800px !important;">
                                         @if (auth()->user()->has_access_to_pages_module())
                                             <h6><strong>Pages</strong></h6>
-                                            <p><a href="{{route('pages.index.advance-search')}}?status=published"><span class="badge badge-dark">{{ Page::totalPublicPages() }}</span> Published Pages</a></p>
-                                            <p><a href="{{route('pages.index.advance-search')}}?status=private"><span class="badge badge-dark">{{ Page::totalPrivatePages() }}</span> Private Pages</a></p>
-                                            <p><a href="{{route('pages.index.advance-search')}}?showDeleted=on"><span class="badge badge-dark">{{ Page::totalDeletePages() }}</span> Deleted Pages</a></p>
+                                            <p><a href="{{route('pages.index.advance-search')}}?status=published"><span class="badge badge-dark">{{ $pages->published }}</span> Published Pages</a></p>
+                                            <p><a href="{{route('pages.index.advance-search')}}?status=private"><span class="badge badge-dark">{{ $pages->private }}</span> Private Pages</a></p>
+                                            <p><a href="{{route('pages.index.advance-search')}}?showDeleted=on"><span class="badge badge-dark">{{ $pages->deleted }}</span> Deleted Pages</a></p>
                                             <hr>
                                         @endif
                                         @if (auth()->user()->has_access_to_albums_module())
                                             <h6><strong>Sub Banners</strong></h6>
-                                            <p><a href="{{ route('albums.index') }}"><span class="badge badge-dark">{{ Album::totalNotDeletedAlbums() }}</span> Albums</a></p>
-                                            <p><a href="{{ route('albums.index') }}?showDeleted=on"><span class="badge badge-dark">{{ Album::totalDeletePages() }}</span> Deleted Albums</a></p>
+                                            <p><a href="{{ route('albums.index') }}"><span class="badge badge-dark">{{ $albums->active }}</span> Albums</a></p>
+                                            <p><a href="{{ route('albums.index') }}?showDeleted=on"><span class="badge badge-dark">{{ $albums->deleted }}</span> Deleted Albums</a></p>
                                             <hr>
                                         @endif
                                         @if (auth()->user()->has_access_to_user_module())
                                             <h6><strong>Users</strong></h6>
-                                            <p><a href="{{ route('users.index') }}"><span class="badge badge-dark">{{ User::activeTotalUser() }}</span> Active Users</a></p>
-                                            <p><a href="{{ route('users.index') }}?showDeleted=on"><span class="badge badge-dark">{{ User::inactiveTotalUser() }}</span> Inactive Users</a></p>
+                                            <p><a href="{{ route('users.index') }}"><span class="badge badge-dark">{{ $users->active }}</span> Active Users</a></p>
+                                            <p><a href="{{ route('users.index') }}?showDeleted=on"><span class="badge badge-dark">{{ $users->inactive }}</span> Inactive Users</a></p>
                                             <hr>
                                         @endif
                                         @if (auth()->user()->has_access_to_news_module())
                                             <h6><strong>News</strong></h6>
-                                            <p><a href="{{ route('news.index.advance-search') }}?status=published"><span class="badge badge-dark">{{ Article::totalPublishedArticles() }}</span> Published News</a></p>
-                                            <p><a href="{{ route('news.index.advance-search') }}?status=private"><span class="badge badge-dark">{{ Article::totalDraftArticles() }}</span> Private News</a></p>
-                                            <p><a href="{{ route('news.index.advance-search') }}?showDeleted=on"><span class="badge badge-dark">{{ Article::totalDeletedArticles() }}</span> Deleted News</a></p>
+                                            <p><a href="{{ route('news.index.advance-search') }}?status=published"><span class="badge badge-dark">{{ $articles->published }}</span> Published News</a></p>
+                                            <p><a href="{{ route('news.index.advance-search') }}?status=private"><span class="badge badge-dark">{{ $articles->private }}</span> Private News</a></p>
+                                            <p><a href="{{ route('news.index.advance-search') }}?showDeleted=on"><span class="badge badge-dark">{{ $articles->deleted }}</span> Deleted News</a></p>
 
                                         @endif
                                     </div>
