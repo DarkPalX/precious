@@ -101,6 +101,8 @@ class Library extends Model
                 COALESCE(prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),0) as promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') as chapter_no,
+
+                1 AS product_library_exist,
                 COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status,'') as status
@@ -209,7 +211,9 @@ public function getSubscribedReadBooksList($data){
                 COALESCE(prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),0) as promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') as chapter_no,
+
                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                1 AS product_favorite_exist,
         
                 COALESCE(prds.status,'') as status
             ");
