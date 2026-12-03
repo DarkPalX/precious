@@ -53,11 +53,6 @@ class Book extends Model
                      ->where('cl.user_id', '=', $UserID);
             })
 
-            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
-                $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.user_id', '=', $UserID);
-            })
-
             ->selectraw("
                 prds.id AS book_ID,
 
@@ -108,9 +103,7 @@ class Book extends Model
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
-
                 COALESCE(cl.product_id, 0) AS product_library_exist,
-                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
