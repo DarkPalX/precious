@@ -183,6 +183,9 @@ public function getContinueToReadBookList($data){
     $PageNo=$data['PageNo'];
 
     $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
+    
+     $UserID =98042;
+    
 
      $query = DB::table('continue_to_read_book as cont')
 

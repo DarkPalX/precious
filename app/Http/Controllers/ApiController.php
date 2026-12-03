@@ -1903,7 +1903,7 @@ public function getContinueToReadBookList(Request $request)
   $data['Status'] = 'All';
   $data['SearchText'] = '';
 
-  $data['UserID']=98042;
+  $data['UserID']=0;
    if(isset($data['UserID'])){
       $data['UserID'] = $request->post('UserID');    
    }
