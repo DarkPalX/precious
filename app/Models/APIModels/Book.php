@@ -38,6 +38,7 @@ class Book extends Model
 
         $query = DB::table('products as prds')
             ->join('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
+
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
@@ -46,10 +47,17 @@ class Book extends Model
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id AS book_ID,
 
@@ -100,8 +108,10 @@ class Book extends Model
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
-                COALESCE(cl.product_id, 0) AS product_library_exist,
 
+                COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
+                
                 COALESCE(prds.status, '') AS status
             ");
 
