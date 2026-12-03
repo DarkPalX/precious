@@ -864,11 +864,7 @@ public function getDetailsCatalogueList($data){
                      ->where('cl.user_id', '=', $UserID);
             })
 
-            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
-                $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.user_id', '=', $UserID);
-            })
-
+       
             ->selectraw("
                 prod_hdrs_cat.name as header_name,
 
@@ -918,8 +914,7 @@ public function getDetailsCatalogueList($data){
                 COALESCE(bm.chapter_no, '') as chapter_no,
 
                 COALESCE(cl.product_id, 0) as product_library_exist,
-                COALESCE(cf.product_id, 0) AS product_favorite_exist,
-
+       
                 COALESCE(prds.status,'') as status
             ");
 
