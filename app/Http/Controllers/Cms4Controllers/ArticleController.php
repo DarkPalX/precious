@@ -41,10 +41,10 @@ class ArticleController extends Controller
     {
         $news  = ListingHelper::simple_search(Article::class, $this->searchFields);
         $filter = ListingHelper::get_filter($this->searchFields);
+        $news->load('category');
 
         $advanceSearchData = ListingHelper::get_search_data($this->advanceSearchFields);
-        $uniqueNewsByCategory = ListingHelper::get_unique_item_by_column(Article::class, 'category_id');
-        $uniqueNewsByUser = ListingHelper::get_unique_item_by_column(Article::class, 'user_id');
+        [$uniqueNewsByCategory, $uniqueNewsByUser] = $this->getUniqueFilterItems($filter->showDeleted);
 
         $searchType = 'simple_search';
 
@@ -71,14 +71,34 @@ class ArticleController extends Controller
             ->advance_search(Article::class, $this->advanceSearchFields, $equalQueryFields);
 
         $filter = ListingHelper::filter_fields($this->sortFields)->get_filter($this->searchFields);
+        $news->load('category');
 
         $advanceSearchData = ListingHelper::get_search_data($this->advanceSearchFields);
-        $uniqueNewsByCategory = ListingHelper::get_unique_item_by_column(Article::class, 'category_id');
-        $uniqueNewsByUser = ListingHelper::get_unique_item_by_column(Article::class, 'user_id');
+        [$uniqueNewsByCategory, $uniqueNewsByUser] = $this->getUniqueFilterItems($filter->showDeleted);
 
         $searchType = 'advance_search';
 
         return view('admin.cms4.news.index', compact('news', 'filter', 'advanceSearchData', 'uniqueNewsByCategory', 'uniqueNewsByUser', 'searchType'));
+    }
+
+    /**
+     * Build the advanced-search options from distinct foreign keys instead of
+     * loading every article into memory and deduplicating the collection.
+     */
+    private function getUniqueFilterItems($showDeleted)
+    {
+        $categoryQuery = Article::query()->select('category_id')->distinct()->with('category');
+        $userQuery = Article::query()->select('user_id')->distinct()->with('user');
+
+        if ($showDeleted) {
+            $categoryQuery->withTrashed();
+            $userQuery->withTrashed();
+        }
+
+        return [
+            $categoryQuery->get(),
+            $userQuery->get(),
+        ];
     }
 
     /**

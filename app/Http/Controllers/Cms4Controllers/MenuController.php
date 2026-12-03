@@ -34,6 +34,15 @@ class MenuController extends Controller
             ->filter_fields($filterFields)
             ->simple_search(Menu::class, $searchFields);
 
+        // The index view renders every menu's navigation and linked page.
+        // Eager-load both relationships to avoid one query per menu/link.
+        $menus->load([
+            'navigation' => function ($query) {
+                $query->orderBy('page_order');
+            },
+            'navigation.page',
+        ]);
+
         $filter = ListingHelper::filter_fields($filterFields)->get_filter($searchFields);
 
         $searchType = 'simple_search';
