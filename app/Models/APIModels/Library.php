@@ -35,7 +35,7 @@ class Library extends Model
 
     $CacheKey = 'library_list_' . $UserID . '_' . md5($SearchText);
 
-    $list = Cache::remember($CacheKey, now()->addSeconds(40), function () use ($UserID, $SearchText) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID, $SearchText) {
 
         $query = DB::table('customer_libraries as lib')
             ->join('products as prds', 'prds.id', '=', 'lib.product_id')
@@ -150,7 +150,7 @@ public function getSubscribedReadBooksList($data){
 
     $CacheKey = 'subscribed_read_books_' . $UserID . '_' . md5($SearchText);
 
-    $list = Cache::remember($CacheKey, now()->addMinutes(3), function () use ($UserID, $SearchText) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID, $SearchText) {
 
         $query = DB::table('subscribed_books as rbooks')
             ->leftJoin('products as prds', 'prds.id', '=', 'rbooks.product_id')
