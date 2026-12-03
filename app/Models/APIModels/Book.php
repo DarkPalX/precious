@@ -111,7 +111,7 @@ class Book extends Model
 
                 COALESCE(cl.product_id, 0) AS product_library_exist,
                 COALESCE(cf.product_id, 0) AS product_favorite_exist,
-                
+
                 COALESCE(prds.status, '') AS status
             ");
 
@@ -192,14 +192,22 @@ public function getContinueToReadBookList($data){
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
+
             ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -250,7 +258,9 @@ public function getContinueToReadBookList($data){
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
+
                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
@@ -283,14 +293,22 @@ public function getTopReadsBookList($data){
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
+
             ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -341,7 +359,9 @@ public function getTopReadsBookList($data){
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
+
                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
@@ -388,14 +408,22 @@ public function getSearchBookList($data){
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
+
             ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -446,7 +474,9 @@ public function getSearchBookList($data){
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
+
                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
@@ -563,14 +593,22 @@ public function getSearchAudioBookList($data){
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
+
             ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -621,7 +659,9 @@ public function getSearchAudioBookList($data){
                 ) AS promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') AS chapter_no,
+
                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status, '') AS status
             ");
@@ -818,10 +858,17 @@ public function getDetailsCatalogueList($data){
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
+
+             ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prod_hdrs_cat.name as header_name,
 
@@ -869,7 +916,9 @@ public function getDetailsCatalogueList($data){
                 ) as promo_discount_price,
 
                 COALESCE(bm.chapter_no, '') as chapter_no,
-                COALESCE(cl.product_id, 0) as product_library_exist,
+
+                COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status,'') as status
             ");
@@ -877,7 +926,7 @@ public function getDetailsCatalogueList($data){
         $query->whereNull("prds.deleted_at");
         $query->whereRaw("prod_det_cat.product_catalog_header_id = ?", [$HeaderID]);
 
-        return $query->limit(15)->get();  // get temp 10
+        return $query->limit(20)->get();  // get temp 10
     });
 
     return $list;
