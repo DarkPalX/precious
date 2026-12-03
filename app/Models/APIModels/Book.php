@@ -56,7 +56,7 @@ class Book extends Model
           
            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
 
             ->selectraw("
@@ -208,7 +208,7 @@ public function getContinueToReadBookList($data){
           
            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
 
             ->selectraw("
@@ -310,7 +310,7 @@ public function getTopReadsBookList($data){
           
            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
 
             ->selectraw("
@@ -428,7 +428,7 @@ public function getSearchBookList($data){
           
            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
 
             ->selectraw("
@@ -877,7 +877,7 @@ public function getDetailsCatalogueList($data){
           
            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
 
        

@@ -51,7 +51,7 @@ class Library extends Model
            
             ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
                 $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
+                     ->where('cf.user_id', '=', $UserID);
             })
       
             ->selectraw("
