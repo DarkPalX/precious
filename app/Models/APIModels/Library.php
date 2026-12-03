@@ -48,6 +48,17 @@ class Library extends Model
                 $join->on('bm.product_id', '=', 'prds.id')
                      ->where('bm.customer_id', '=', $UserID);
             })
+
+             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
+                $join->on('cl.product_id', '=', 'prds.id')
+                     ->where('cl.user_id', '=', $UserID);
+            })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -93,7 +104,13 @@ class Library extends Model
                 COALESCE(rt.rating, 0) as rating,
                 COALESCE(promo.promo_discount_percent, 0) as promo_discount_percent,
                 COALESCE(prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),0) as promo_discount_price,
+
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
+
                 COALESCE(bm.chapter_no, '') as chapter_no,
+
+                 COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status,'') as status
             ");
@@ -154,6 +171,16 @@ public function getSubscribedReadBooksList($data){
                      ->where('bm.customer_id', '=', $UserID);
             })
 
+              ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
+                $join->on('cl.product_id', '=', 'prds.id')
+                     ->where('cl.user_id', '=', $UserID);
+            })
+
+            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+                $join->on('cf.product_id', '=', 'prds.id')
+                     ->where('cf.user_id', '=', $UserID);
+            })
+
             ->selectraw("
                 prds.id as book_ID,
 
@@ -194,7 +221,11 @@ public function getSubscribedReadBooksList($data){
                 COALESCE(rt.rating, 0) as rating,
                 COALESCE(promo.promo_discount_percent, 0) as promo_discount_percent,
                 COALESCE(prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),0) as promo_discount_price,
+
                 COALESCE(bm.chapter_no, '') as chapter_no,
+
+                COALESCE(cl.product_id, 0) AS product_library_exist,
+                COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
                 COALESCE(prds.status,'') as status
             ");
