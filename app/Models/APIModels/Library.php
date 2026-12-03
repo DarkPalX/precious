@@ -96,8 +96,6 @@ class Library extends Model
                 COALESCE(promo.promo_discount_percent, 0) as promo_discount_percent,
                 COALESCE(prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),0) as promo_discount_price,
 
-                COALESCE(cf.product_id, 0) AS product_favorite_exist,
-
                 COALESCE(bm.chapter_no, '') as chapter_no,
 
                 COALESCE(prds.status,'') as status
