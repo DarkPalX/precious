@@ -188,6 +188,7 @@ public function getContinueToReadBookList($data){
     $list = Cache::remember($CacheKey, now()->addSeconds(30), function () use ($UserID) {
 
         $query = DB::table('continue_to_read_book as cont')
+
             ->join('products as prds', 'prds.id', '=', 'cont.product_id')
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
@@ -403,8 +404,10 @@ public function getSearchBookList($data){
 
     $list = Cache::remember($CacheKey, now()->addSeconds(40), function () use ($UserID, $Status, $SearchText, $Filter_Sort, $Filter_Genre, $Filter_Star) {
 
-        $query = DB::table('products as prds')
-            ->leftJoin('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
+         $query = DB::table('products as prds')
+            
+            ->join('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
+            
             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
