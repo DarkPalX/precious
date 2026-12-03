@@ -34,7 +34,7 @@ class Book extends Model
 
     $CacheKey = 'book_list_' . $UserID . '_' . md5($Status . '|' . $SearchText . '|' . $Limit . '|' . $PageNo);
 
-    $list = Cache::remember($CacheKey, now()->addSeconds(40), function () use ($UserID, $Status, $SearchText, $Limit, $PageNo) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID, $Status, $SearchText, $Limit, $PageNo) {
 
         $query = DB::table('products as prds')
             ->join('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
@@ -186,7 +186,7 @@ public function getContinueToReadBookList($data){
 
     $CacheKey = 'continue_to_read_' . $UserID;
 
-    $list = Cache::remember($CacheKey, now()->addSeconds(30), function () use ($UserID) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID) {
 
         $query = DB::table('continue_to_read_book as cont')
 
@@ -289,7 +289,7 @@ public function getTopReadsBookList($data){
 
     $CacheKey = 'top_read_' . $UserID;
 
-    $list = Cache::remember($CacheKey, now()->addSeconds(30), function () use ($UserID) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID) {
 
         $query = DB::table('products as prds')
            
@@ -405,7 +405,7 @@ public function getSearchBookList($data){
         $Status . '|' . $SearchText . '|' . $Filter_Sort . '|' . $Filter_Genre . '|' . $Filter_Star
     );
 
-    $list = Cache::remember($CacheKey, now()->addSeconds(40), function () use ($UserID, $Status, $SearchText, $Filter_Sort, $Filter_Genre, $Filter_Star) {
+    $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID, $Status, $SearchText, $Filter_Sort, $Filter_Genre, $Filter_Star) {
 
          $query = DB::table('products as prds')
             
@@ -582,154 +582,154 @@ public function getSearchBookList($data){
     return $list;
 }
 
-public function getSearchAudioBookList($data){
+// public function getSearchAudioBookList($data){
 
-    $Status=$data['Status'];
-    $SearchText=$data['SearchText'];
-    $Limit=$data['Limit'];
-    $PageNo=$data['PageNo'];
+//     $Status=$data['Status'];
+//     $SearchText=$data['SearchText'];
+//     $Limit=$data['Limit'];
+//     $PageNo=$data['PageNo'];
 
-    $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
+//     $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
 
-    $CacheKey = 'search_audio_book_list_' . $UserID . '_' . md5($Status . '|' . $SearchText);
+//     $CacheKey = 'search_audio_book_list_' . $UserID . '_' . md5($Status . '|' . $SearchText);
 
-    $list = Cache::remember($CacheKey, now()->addMinutes(10), function () use ($UserID, $Status, $SearchText) {
+//     $list = Cache::remember($CacheKey, now()->addMinutes(10), function () use ($UserID, $Status, $SearchText) {
 
-        $query = DB::table('products as prds')
-            ->join('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
+//         $query = DB::table('products as prds')
+//             ->join('product_categories as prod_cat', 'prod_cat.id', '=', 'prds.category_id')
 
-            ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
-            ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
-            ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
+//             ->leftJoin('vw_product_primary_image as img', 'img.product_id', '=', 'prds.id')
+//             ->leftJoin('vw_product_rating as rt', 'rt.product_id', '=', 'prds.id')
+//             ->leftJoin('vw_product_active_promo as promo', 'promo.product_id', '=', 'prds.id')
 
-            ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
-                $join->on('bm.product_id', '=', 'prds.id')
-                     ->where('bm.customer_id', '=', $UserID);
-            })
+//             ->leftJoin('vw_customer_bookmarks as bm', function ($join) use ($UserID) {
+//                 $join->on('bm.product_id', '=', 'prds.id')
+//                      ->where('bm.customer_id', '=', $UserID);
+//             })
 
-            ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
-                $join->on('cl.product_id', '=', 'prds.id')
-                     ->where('cl.user_id', '=', $UserID);
-            })
+//             ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
+//                 $join->on('cl.product_id', '=', 'prds.id')
+//                      ->where('cl.user_id', '=', $UserID);
+//             })
 
           
-           ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
-                $join->on('cf.product_id', '=', 'prds.id')
-                     ->where('cf.customer_id', '=', $UserID);
-            })
+//            ->leftJoin('vw_customer_favorites as cf', function ($join) use ($UserID) {
+//                 $join->on('cf.product_id', '=', 'prds.id')
+//                      ->where('cf.customer_id', '=', $UserID);
+//             })
 
 
-            ->selectraw("
-                prds.id as book_ID,
+//             ->selectraw("
+//                 prds.id as book_ID,
 
-                COALESCE(prds.name,'') as name,
-                COALESCE(prds.author,'') as author,
-                COALESCE(prds.subtitle,'') as subtitle,
-                COALESCE(prds.description,'') as short_description,
+//                 COALESCE(prds.name,'') as name,
+//                 COALESCE(prds.author,'') as author,
+//                 COALESCE(prds.subtitle,'') as subtitle,
+//                 COALESCE(prds.description,'') as short_description,
 
-                COALESCE(prds.slug,'') as slug,
-                COALESCE(prds.file_url,'') as file_url,
+//                 COALESCE(prds.slug,'') as slug,
+//                 COALESCE(prds.file_url,'') as file_url,
 
-                COALESCE(prds.category_id,0) as category_id,
-                COALESCE(prds.book_type,'') as book_type,
+//                 COALESCE(prds.category_id,0) as category_id,
+//                 COALESCE(prds.book_type,'') as book_type,
 
-                COALESCE(prds.genre, '') AS genre,
-                COALESCE(prds.chapters, 0) AS total_chapters,
+//                 COALESCE(prds.genre, '') AS genre,
+//                 COALESCE(prds.chapters, 0) AS total_chapters,
 
-                COALESCE(prds.sku,'') as sku,
-                COALESCE(prds.size,'') as size,
-                COALESCE(prds.weight,'') as weight,
-                COALESCE(prds.texture,'') as texture,
-                COALESCE(prds.uom,'') as uom,
+//                 COALESCE(prds.sku,'') as sku,
+//                 COALESCE(prds.size,'') as size,
+//                 COALESCE(prds.weight,'') as weight,
+//                 COALESCE(prds.texture,'') as texture,
+//                 COALESCE(prds.uom,'') as uom,
 
-                COALESCE(prds.is_featured,0) as is_featured,
-                COALESCE(prds.is_best_seller,0) as is_best_seller,
-                COALESCE(prds.is_free,0) as is_free,
-                COALESCE(prds.is_premium,0) as is_premium,
+//                 COALESCE(prds.is_featured,0) as is_featured,
+//                 COALESCE(prds.is_best_seller,0) as is_best_seller,
+//                 COALESCE(prds.is_free,0) as is_free,
+//                 COALESCE(prds.is_premium,0) as is_premium,
 
-                COALESCE(prds.ebook_price,0) as price,
-                COALESCE(prds.ebook_discount_price,0) as discount_price,
+//                 COALESCE(prds.ebook_price,0) as price,
+//                 COALESCE(prds.ebook_discount_price,0) as discount_price,
 
-                COALESCE(prds.reorder_point,0) as reorder_point,
-                 COALESCE(prds.read_count, 0) + COALESCE(prds.old_read_count, 0) AS read_count,
+//                 COALESCE(prds.reorder_point,0) as reorder_point,
+//                  COALESCE(prds.read_count, 0) + COALESCE(prds.old_read_count, 0) AS read_count,
 
-                CONCAT(
-                    COALESCE(prds.name, ''), ' ',
-                    COALESCE(prds.author, ''), '',
-                    COALESCE(prds.book_type, ''), '',
-                    COALESCE(prds.subtitle, '')
-                ) AS search_fields,
+//                 CONCAT(
+//                     COALESCE(prds.name, ''), ' ',
+//                     COALESCE(prds.author, ''), '',
+//                     COALESCE(prds.book_type, ''), '',
+//                     COALESCE(prds.subtitle, '')
+//                 ) AS search_fields,
 
-                COALESCE(img.image_path, '') AS image_path,
-                COALESCE(rt.rating, 0) AS rating,
-                COALESCE(promo.promo_discount_percent, 0) AS promo_discount_percent,
-                COALESCE(
-                    prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),
-                    0
-                ) AS promo_discount_price,
+//                 COALESCE(img.image_path, '') AS image_path,
+//                 COALESCE(rt.rating, 0) AS rating,
+//                 COALESCE(promo.promo_discount_percent, 0) AS promo_discount_percent,
+//                 COALESCE(
+//                     prds.ebook_price - (promo.promo_discount_percent / 100 * prds.ebook_price),
+//                     0
+//                 ) AS promo_discount_price,
 
-                COALESCE(bm.chapter_no, '') AS chapter_no,
+//                 COALESCE(bm.chapter_no, '') AS chapter_no,
 
-                COALESCE(cl.product_id, 0) AS product_library_exist,
-                COALESCE(cf.product_id, 0) AS product_favorite_exist,
+//                 COALESCE(cl.product_id, 0) AS product_library_exist,
+//                 COALESCE(cf.product_id, 0) AS product_favorite_exist,
 
-                COALESCE(prds.status, '') AS status
-            ");
+//                 COALESCE(prds.status, '') AS status
+//             ");
 
-        $query->whereNotNull("prds.file_url");
-        $query->where("prds.status", "=", 'PUBLISHED');
-        $query->whereNull("prds.deleted_at");
+//         $query->whereNotNull("prds.file_url");
+//         $query->where("prds.status", "=", 'PUBLISHED');
+//         $query->whereNull("prds.deleted_at");
 
-        if($Status!='' && $Status!='All'){
+//         if($Status!='' && $Status!='All'){
 
-            if($Status=='Featured'){
-                $query->where("prds.is_featured","=",1);
-            }
+//             if($Status=='Featured'){
+//                 $query->where("prds.is_featured","=",1);
+//             }
 
-            if($Status=='Premium'){
-                $query->where("prds.is_premium","=",1);
-                $query->where("prds.is_free","=",0);
-            }
+//             if($Status=='Premium'){
+//                 $query->where("prds.is_premium","=",1);
+//                 $query->where("prds.is_free","=",0);
+//             }
 
-            if($Status=='Best Seller'){
-                $query->where("prds.is_best_seller","=",1);
-                $query->where("prds.is_free","=",0);
-            }
+//             if($Status=='Best Seller'){
+//                 $query->where("prds.is_best_seller","=",1);
+//                 $query->where("prds.is_free","=",0);
+//             }
 
-            if($Status=='Free'){
-                $query->where("prds.is_free","=",1);
-            }
+//             if($Status=='Free'){
+//                 $query->where("prds.is_free","=",1);
+//             }
 
-            if($Status=='New Release'){
-                $query->whereNotNull("prds.created_at");
-            }
-        }
+//             if($Status=='New Release'){
+//                 $query->whereNotNull("prds.created_at");
+//             }
+//         }
 
-        if($SearchText != ''){
-            $arSearchText = explode(" ",$SearchText);
-            if(count($arSearchText) > 0){
-                for($x=0; $x< count($arSearchText); $x++) {
-                    $query->whereraw(
-                        "CONCAT_WS(' ',
-                            COALESCE(prds.name,''),
-                            COALESCE(prds.author,''),
-                            COALESCE(prds.genre,''),
-                            COALESCE(prds.subtitle,''),
-                            COALESCE(prds.book_type,''),
-                            COALESCE(prod_cat.name,''),
-                            COALESCE(prds.description,'')
-                        ) like ?", ['%'.$arSearchText[$x].'%']
-                    );
-                }
-            }
-        }
+//         if($SearchText != ''){
+//             $arSearchText = explode(" ",$SearchText);
+//             if(count($arSearchText) > 0){
+//                 for($x=0; $x< count($arSearchText); $x++) {
+//                     $query->whereraw(
+//                         "CONCAT_WS(' ',
+//                             COALESCE(prds.name,''),
+//                             COALESCE(prds.author,''),
+//                             COALESCE(prds.genre,''),
+//                             COALESCE(prds.subtitle,''),
+//                             COALESCE(prds.book_type,''),
+//                             COALESCE(prod_cat.name,''),
+//                             COALESCE(prds.description,'')
+//                         ) like ?", ['%'.$arSearchText[$x].'%']
+//                     );
+//                 }
+//             }
+//         }
 
-        $query->orderBy("prds.created_at","ASC");
-        return $query->limit(10)->get();  // get temp 10
-    });
+//         $query->orderBy("prds.created_at","ASC");
+//         return $query->limit(10)->get();  // get temp 10
+//     });
 
-    return $list;
-}
+//     return $list;
+// }
 
  public function getBookInfoByID($BookID){
 
@@ -827,7 +827,7 @@ public function getSearchAudioBookList($data){
 
     $CacheKey = 'header_catalogue_list';
 
-    $list = Cache::remember($CacheKey, now()->addMinutes(5), function () {
+    $list = Cache::remember($CacheKey, now()->addMinutes(3), function () {
 
         $query = DB::table('product_catalog_headers as prod_hdrs_cat')
            ->selectraw("
@@ -853,7 +853,7 @@ public function getDetailsCatalogueList($data){
 
     $CacheKey = 'details_catalogue_list_' . $HeaderID . '_' . $UserID;
 
-    $list = Cache::remember($CacheKey, now()->addMinutes(5), function () use ($HeaderID, $UserID) {
+    $list = Cache::remember($CacheKey, now()->addMinutes(3), function () use ($HeaderID, $UserID) {
 
         $query = DB::table('product_catalog_details as prod_det_cat')
             ->join('product_catalog_headers as prod_hdrs_cat', 'prod_hdrs_cat.id', '=', 'prod_det_cat.product_catalog_header_id')
