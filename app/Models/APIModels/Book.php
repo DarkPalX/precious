@@ -185,7 +185,8 @@ public function getContinueToReadBookList($data){
     $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
 
     $CacheKey = 'continue_to_read_' . $UserID;
-
+   
+    Cache::forget('continue_to_read_' . $UserID);
     $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID) {
 
         $query = DB::table('continue_to_read_book as cont')
@@ -200,7 +201,7 @@ public function getContinueToReadBookList($data){
                      ->where('bm.customer_id', '=', $UserID);
             })
 
-            ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
+           ->leftJoin('vw_customer_library as cl', function ($join) use ($UserID) {
                 $join->on('cl.product_id', '=', 'prds.id')
                      ->where('cl.user_id', '=', $UserID);
             })
