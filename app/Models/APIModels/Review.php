@@ -37,7 +37,14 @@ class Review extends Model
     'pekpek', 'kupal', 'inutil', 'lintik', 'hayop ka',
   ];
 
-  //replce letter with these
+  // Phrases that must never be masked (false positives)
+  private $allowList = [
+    'lady gaga',
+    'leche flan',
+    'moby dick',
+  ];
+
+  //replace letter with these
   private $leetMap = [
     'a' => '[a@4]',
     'e' => '[e3]',
@@ -60,8 +67,9 @@ class Review extends Model
     $word    = mb_strtolower(trim($word), 'UTF-8');
     $letters = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY);
     $pattern = '';
+    $last    = count($letters) - 1;
 
-    foreach($letters as $ch){
+    foreach($letters as $i => $ch){
 
       if($ch === ' '){
         $pattern .= '\s+';
@@ -72,9 +80,17 @@ class Review extends Model
 
       // + allows repeated letters: fuuuck
       $pattern .= $class . '+';
+
+      // allow up to 2 separators between letters: f.u.c.k / f u c k / f*u*c*k
+      if($i < $last && $letters[$i + 1] !== ' '){
+        $pattern .= '[\s.\-_*]{0,2}';
+      }
     }
 
-    return '/(?<![\p{L}\p{N}])' . $pattern . '(?:s|es|ed|er|ers|ing|in)?(?![\p{L}\p{N}])/iu';
+    // English suffixes + common Tagalog attachments (tanginamo, shitty)
+    $suffix = '(?:s|es|ed|er|ers|ing|in|y|ty|ies|mo|ka|ko|nyo)?';
+
+    return '/(?<![\p{L}\p{N}])' . $pattern . $suffix . '(?![\p{L}\p{N}])/iu';
   }
 
   public function filterBadWords($text, $mask = '*'){
@@ -83,6 +99,26 @@ class Review extends Model
 
     if(trim($text) === ''){
       return $text;
+    }
+
+    // Hide allow-listed phrases behind placeholders (original casing is kept)
+    $protected = [];
+
+    foreach($this->allowList as $phrase){
+
+      $text = preg_replace_callback(
+        '/(?<![\p{L}\p{N}])' . preg_quote($phrase, '/') . '(?![\p{L}\p{N}])/iu',
+        function($m) use (&$protected){
+          $token = "\x01" . count($protected) . "\x01";
+          $protected[$token] = $m[0];
+          return $token;
+        },
+        $text
+      );
+
+      if($text === null){
+        return '';
+      }
     }
 
     foreach($this->getBadWords() as $word){
@@ -102,6 +138,11 @@ class Review extends Model
       if($text === null){
         return '';
       }
+    }
+
+    // Restore protected phrases
+    foreach($protected as $token => $original){
+      $text = str_replace($token, $original, $text);
     }
 
     return $text;
@@ -133,14 +174,14 @@ class Review extends Model
 
     $cacheKey = 'review_list_' . $ProductID . '_' . $Status . '_' . md5($SearchText);
 
-    return Cache::remember($cacheKey, now()->addMinutes(10), function () use (
+    return Cache::remember($cacheKey, now()->addMinutes(4), function () use (
         $ProductID,
         $Status,
         $SearchText
     ) {
 
         // Number of APPROVED replies per review.
-     
+
         $replyCounts = DB::table('product_reviews')
             ->selectRaw('parent_id, COUNT(*) as total_reply')
             ->where('product_id', '=', $ProductID)
@@ -238,7 +279,12 @@ class Review extends Model
     $Rating=$data['Rating'];
 
     // Censor bad words
-    $Comment = $this->filterBadWords($Comment);
+    $Comment = trim($this->filterBadWords($Comment));
+
+    // filterBadWords() returns '' if the regex engine fails
+    if($Comment === ''){
+      return 'Failed';
+    }
 
     if($UserID> 0){
 
@@ -260,7 +306,7 @@ class Review extends Model
               'user_id' => $UserID,
               'name' => $FullName,
               'email' => $EmailAddress,
-              'comment' => trim($Comment),
+              'comment' => $Comment,
               'rating' => $Rating,
               'status' => 0,
               'parent_id' => null,      // a review, not a reply
@@ -382,7 +428,7 @@ class Review extends Model
             'email'        => $EmailAddress,
             'comment'      => $Reply,                 // reply text
             'rating'       => 0,                      // NOT NULL column; replies have no stars
-            'status'       => 1,                      // No more admn approval
+            'status'       => 1,                      // No more admin approval
             'created_at'   => $TODAY,
             'updated_at'   => $TODAY,
           ]);
