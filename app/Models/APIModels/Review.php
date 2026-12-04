@@ -29,7 +29,7 @@ class Review extends Model
   private $defaultBadWords = [
     // English
     'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'pussy',
-    'cunt', 'slut', 'whore', 'motherfucker', 'nigger', 'faggot',
+    'cunt', 'slut', 'whore', 'motherfucker', 'nigger', 'nigga', 'faggot',
     // Filipino / Tagalog
     'putang ina', 'putangina', 'puta', 'tangina', 'tang ina', 'gago',
     'gaga', 'tarantado', 'ulol', 'bobo', 'tanga', 'pakyu', 'bwisit',
