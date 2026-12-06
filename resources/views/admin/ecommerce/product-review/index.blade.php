@@ -197,13 +197,17 @@ Manage Product Reviews
                                             </nav>
                                         @else
                                             <nav class="nav table-options">
-                                                @if($review->status <> 1)
-                                                    @if (auth()->user()->has_access_to_route('product-review.single-delete'))
-                                                        <a class="nav-link" href="javascript:void(0)" onclick="single_delete('{{$review->id}}')" title="Delete Review"><i data-feather="trash"></i></a>
-                                                    @endif
+                                                @if (auth()->user()->has_access_to_route('product-review.single-delete'))
+                                                    <a class="nav-link" href="javascript:void(0)" onclick="single_delete('{{$review->id}}')" title="Delete Review"><i data-feather="trash"></i></a>
+                                                @endif
 
+                                                @if($review->status <> 1)
                                                     @if (auth()->user()->has_access_to_route('product-review.single-approve'))
                                                         <a class="nav-link" href="javascript:void(0)" onclick="single_approve('{{$review->id}}')" title="Approve Review"><i data-feather="check"></i></a>
+                                                    @endif
+                                                @else
+                                                    @if (auth()->user()->has_access_to_route('product-review.single-approve'))
+                                                        <a class="nav-link" href="javascript:void(0)" onclick="single_disapprove('{{$review->id}}')" title="Disapprove Review"><i data-feather="x-circle"></i></a>
                                                     @endif
                                                 @endif
                                             </nav>
@@ -281,6 +285,26 @@ Manage Product Reviews
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-primary" id="btnApprove">Yes, Approve</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal effect-scale" id="prompt-disapproved" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Disapprove Review</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>This review will be changed back to pending. Do you want to continue?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-warning" id="btnDisapprove">Yes, Disapprove</button>
                     <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
                 </div>
             </div>
@@ -406,6 +430,13 @@ Manage Product Reviews
             $('#prompt-approved').modal('show');
             $('#btnApprove').on('click', function() {
                 post_form("{{route('product-review.single-approve')}}",id);
+            });
+        }
+
+        function single_disapprove(id){
+            $('#prompt-disapproved').modal('show');
+            $('#btnDisapprove').on('click', function() {
+                post_form("{{route('product-review.single-disapprove')}}",id);
             });
         }
 

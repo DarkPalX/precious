@@ -196,6 +196,7 @@ Route::get('/phpinfo', function () {
             //PRODUCT REVIEW
             Route::resource('/product-review', ProductReviewController::class)->except(['destroy']);
             Route::post('/product-review/single-approve', [ProductReviewController::class, 'single_approve'])->name('product-review.single-approve');
+            Route::post('/product-review/single-disapprove', [ProductReviewController::class, 'single_disapprove'])->name('product-review.single-disapprove');
             Route::post('/product-review/single-delete', [ProductReviewController::class, 'single_delete'])->name('product-review.single-delete');
             Route::get('/product-review/restore/{id}', [ProductReviewController::class, 'restore'])->name('product-review.restore');
             Route::post('/product-review-multiple-delete',[ProductReviewController::class, 'multiple_delete'])->name('product-review.multiple.delete');

@@ -256,6 +256,7 @@ return [
     
     'product-review' => [
         'single_approve_success' => 'Selected review has been approved.',
+        'single_disapprove_success' => 'Selected review has been disapproved.',
         'single_delete_success' => 'Selected review has been deleted.',
         'restore_success' => 'Successfully restored the product review',
         'multiple_delete_success' => 'Selected reviews has been deleted.',

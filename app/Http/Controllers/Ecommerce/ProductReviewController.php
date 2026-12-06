@@ -126,10 +126,19 @@ class ProductReviewController extends Controller
         return back()->with('success', __('standard.product-review.single_approve_success'));
     }
 
+    public function single_disapprove(Request $request)
+    {
+        ProductReview::findOrFail($request->reviews)->update([
+            'status' => 0,
+        ]);
+
+        return back()->with('success', __('standard.product-review.single_disapprove_success'));
+    }
+
     public function single_delete(Request $request)
     {
         $review = ProductReview::findOrFail($request->reviews);
-        $review->delete();
+        $this->deleteReviewWithReplies($review);
 
         return back()->with('success', __('standard.product-review.single_delete_success'));
     }
@@ -148,7 +157,7 @@ class ProductReviewController extends Controller
     public function restore($id){
         $review = ProductReview::withTrashed()->find($id);
         $review->update(['user_id' => auth()->user()->id ]);
-        $review->restore();
+        $this->restoreReviewWithReplies($review);
 
         return back()->with('success', __('standard.product-review.restore_success'));
 
@@ -159,7 +168,11 @@ class ProductReviewController extends Controller
         $reviews = explode("|",$request->reviews);
 
         foreach($reviews as $review){
-            ProductReview::whereId((int) $review)->delete();
+            $reviewModel = ProductReview::find((int) $review);
+
+            if ($reviewModel) {
+                $this->deleteReviewWithReplies($reviewModel);
+            }
         }
 
         return back()->with('success', __('standard.product-review.multiple_delete_success'));
@@ -176,5 +189,31 @@ class ProductReviewController extends Controller
         }
 
         return back()->with('success', __('standard.product-review.multiple_approve_success'));
+    }
+
+    private function deleteReviewWithReplies(ProductReview $review)
+    {
+        ProductReview::withTrashed()
+            ->where('parent_id', $review->id)
+            ->get()
+            ->each(function (ProductReview $reply) {
+                $this->deleteReviewWithReplies($reply);
+            });
+
+        if (!$review->trashed()) {
+            $review->delete();
+        }
+    }
+
+    private function restoreReviewWithReplies(ProductReview $review)
+    {
+        $review->restore();
+
+        ProductReview::withTrashed()
+            ->where('parent_id', $review->id)
+            ->get()
+            ->each(function (ProductReview $reply) {
+                $this->restoreReviewWithReplies($reply);
+            });
     }
 }
