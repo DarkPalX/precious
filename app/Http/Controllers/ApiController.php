@@ -112,11 +112,7 @@ class ApiController extends Controller {
     $RetVal['Response'] = "Success";
     $RetVal['ResponseMessage'] = "";
 
-    // $RetVal['ShowGoogleLogin'] = config("app.ShowGoogleLogin");
-    // $RetVal['ShowContactUsImageAttach'] = config("app.ShowContactUsImageAttach");
-    // $RetVal['ShowSubscriptionModule'] = config("app.ShowSubscriptionModule");
-
-    $RetVal['ShowGoogleLogin'] = 'Y';
+    $RetVal['ShowGoogleLogin'] = 'N';
     $RetVal['ShowContactUsImageAttach'] = 'Y';
     $RetVal['ShowSubscriptionModule'] = 'Y';
 
@@ -1142,9 +1138,6 @@ public function getAllCustomerLibraryAPIData(Request $request){
     $data["PageNo"] = 0;
     $data["Limit"] = 0;
     
-    // $data['Status'] = 'Free';
-    // $FreeBooks=$Books->getBookList($data);  
-
     $data['Status'] = '';
     $MyLibraryBooks=$Library->getLibraryList($data);  
 
@@ -1952,12 +1945,10 @@ public function getAudioBookList(Request $request)
   $data["PageNo"] = 0;
   $data["Limit"] = 0;
 
-  $response=$Books->getBookList($data);  
+  $result=$Books->getBookList($data);  
 
-   return response()->json([                  
-         'response' => $response,
-         'message' => "Book has successfully reporeted.",
-       ]);   
+  return response()->json($result); 
+
   }
 
  public function setBookAsReported(Request $request){
@@ -2680,7 +2671,7 @@ public function extendSubscriptionPlan(Request $request){
     $result=$Subscription->getSubscriptionPlanList($data);  
     return response()->json($result); 
     
-}
+}         
 
 // CHECK SUBSCRIPTION STATUS==========================================================
 public function checkSubscriptionStatus(Request $request){
