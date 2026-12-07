@@ -818,7 +818,7 @@
                                 </div>
                                 <div class="col-lg-12 mg-t-30 pd-x-0">
                                     <button class="btn btn-primary btn-sm btn-uppercase" type="submit">Save Settings</button>
-                                    <a href="{{ route('website-settings.edit') }}" class="btn btn-outline-secondary btn-sm btn-uppercase">Discard Changes</a>
+                                    <button class="btn btn-outline-secondary btn-sm btn-uppercase" type="submit" formaction="{{ route('website-settings.discard-ad-free-settings') }}">Discard Changes</button>
                                 </div>
                             </form>
                         </div>

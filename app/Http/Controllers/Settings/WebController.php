@@ -311,4 +311,16 @@ class WebController extends Controller
 
         return back()->with('success', 'Successfully Updated Ad-Free Settings');
     }
+
+    public function discard_ad_free_settings()
+    {
+        $setting = AdFreeSetting::firstOrNew(['id' => 1]);
+        $setting->date_from = null;
+        $setting->date_to = null;
+        $setting->time_from = null;
+        $setting->time_to = null;
+        $setting->save();
+
+        return back()->with('success', 'Successfully Discarded Ad-Free Settings');
+    }
 }
