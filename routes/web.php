@@ -202,6 +202,7 @@ Route::get('/phpinfo', function () {
             Route::post('/product-review-multiple-delete',[ProductReviewController::class, 'multiple_delete'])->name('product-review.multiple.delete');
             Route::post('/product-review-multiple-approve',[ProductReviewController::class, 'multiple_approve'])->name('product-review.multiple-approve');
             Route::post('/product-review-update-review',[ProductReviewController::class, 'update_review'])->name('product-review.update-review');
+            Route::post('/product-review/reply', [ProductReviewController::class, 'reply'])->name('product-review.reply');
 
             //PRODUCT CATALOG
             Route::resource('/product-catalog', ProductCatalogHeaderController::class)->except(['destroy']);

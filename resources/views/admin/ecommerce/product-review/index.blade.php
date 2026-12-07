@@ -177,8 +177,9 @@ Manage Product Reviews
                                     <td>
                                         @if($review->parent_id)
                                             <span class="review-reply-arrow" title="Reply to review #{{ $review->parent_id }}" aria-label="Reply to review">&#8627;</span>
+                                        @else
+                                            <strong @if($review->trashed()) style="text-decoration:line-through;" @endif>{{ $review->product_name }}</strong>
                                         @endif
-                                        <strong @if($review->trashed()) style="text-decoration:line-through;" @endif>{{ $review->product_name }}</strong>
                                     </td>
                                     <td>{{ $review->name }}</td>
                                     <td>
@@ -199,6 +200,10 @@ Manage Product Reviews
                                             <nav class="nav table-options">
                                                 @if (auth()->user()->has_access_to_route('product-review.single-delete'))
                                                     <a class="nav-link" href="javascript:void(0)" onclick="single_delete('{{$review->id}}')" title="Delete Review"><i data-feather="trash"></i></a>
+                                                @endif
+
+                                                @if (!$review->parent_id && (auth()->user()->is_an_admin() || auth()->user()->has_access_to_module('product-review')))
+                                                    <a class="nav-link" href="javascript:void(0)" onclick="reply_review('{{ $review->id }}', @js($review->name))" title="Reply to Review"><i data-feather="corner-up-left"></i></a>
                                                 @endif
 
                                                 @if($review->status <> 1)
@@ -248,6 +253,7 @@ Manage Product Reviews
     <form action="" id="posting_form" method="post" style="display: none;">
         @csrf
         <input type="text" id="reviews" name="reviews">
+        <input type="text" id="reply_review_id" name="review_id">
         <input type="text" id="post_comment" name="comment">
     </form>
 
@@ -390,6 +396,26 @@ Manage Product Reviews
             </div>
         </div>
     </div>
+
+    <div class="modal effect-scale" id="prompt-reply" tabindex="-1" role="dialog" aria-labelledby="replyModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="replyModalTitle">Reply to Review</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="tx-13 tx-color-03">Replying to <strong id="reply-customer-name"></strong></p>
+                    <label for="reply-comment">Reply</label>
+                    <textarea id="reply-comment" class="form-control" rows="5" maxlength="500" required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnReply">Post Reply</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('pagejs')
@@ -453,6 +479,27 @@ Manage Product Reviews
             $('#btnEdit').on('click', function() {
                 $('#post_comment').val($('.comment-input').val());
                 post_form("{{route('product-review.update-review')}}", id, comment);
+            });
+        }
+
+        function reply_review(id, customerName){
+            $('#reply-customer-name').text(customerName);
+            $('#reply-comment').val('');
+            $('#prompt-reply').modal('show');
+
+            $('#btnReply').off('click').on('click', function() {
+                var comment = $.trim($('#reply-comment').val());
+
+                if (!comment) {
+                    $('#reply-comment').addClass('is-invalid').focus();
+                    return;
+                }
+
+                $('#reply-comment').removeClass('is-invalid');
+                $('#reviews').val(id);
+                $('#reply_review_id').val(id);
+                $('#post_comment').val(comment);
+                $('#posting_form').attr('action', "{{ route('product-review.reply') }}").submit();
             });
         }
 

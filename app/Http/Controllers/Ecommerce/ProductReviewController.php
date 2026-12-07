@@ -116,6 +116,42 @@ class ProductReviewController extends Controller
 
         return redirect()->back()->with('success', 'Successfully edited a review');
     }
+
+    /**
+     * Add an approved reply from an admin to a customer review.
+     */
+    public function reply(Request $request)
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->is_an_admin() || $user->has_access_to_module('product-review')), 403);
+
+        $validated = $request->validate([
+            'review_id' => 'required|integer',
+            'comment' => 'required|string|max:500',
+        ]);
+
+        $review = ProductReview::whereKey($validated['review_id'])
+            ->whereNull('deleted_at')
+            ->where(function ($query) {
+                $query->whereNull('parent_id')->orWhere('parent_id', 0);
+            })
+            ->firstOrFail();
+
+        ProductReview::create([
+            'product_id' => $review->product_id,
+            'product_name' => $review->product_name,
+            'user_id' => $user->id,
+            'name' => trim($user->firstname . ' ' . $user->lastname),
+            'email' => $user->email,
+            'comment' => trim($validated['comment']),
+            'rating' => 0,
+            'status' => 1,
+            'parent_id' => $review->id,
+        ]);
+
+        return back()->with('success', 'Reply posted successfully.');
+    }
     
     public function single_approve(Request $request)
     {
