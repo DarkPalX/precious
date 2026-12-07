@@ -514,6 +514,13 @@ Route::post('/get-mobile-setting-info',[
    'as'=> 'get-mobile-setting-info'
 ]);
 
+
+//CHECK & GET THE ADS FREE SETTINGS INFORMATION===========================================================
+Route::post('/get-ads-setting-info',[
+   'uses'=>'App\Http\Controllers\ApiController@getAdsSettingsInformation',
+   'as'=> 'get-ads-setting-info'
+]);
+
 //CHECK SERVER and LARAVEL STATUS
 Route::get('/health', function () {
     try {
