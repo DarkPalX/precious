@@ -151,6 +151,11 @@ Route::post('/search-book-list',[
    'as'=> 'search-book-list'
 ]);
 
+Route::post('/get-recommended-book-list',[
+   'uses'=>'App\Http\Controllers\ApiController@getRecommendedBookList',
+   'as'=> 'get-recommended-book-list'
+]);
+
 Route::post('/get-audio-book-list',[
    'uses'=>'App\Http\Controllers\ApiController@getAudioBookList',
    'as'=> 'get-audio-book-list'
