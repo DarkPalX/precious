@@ -1894,8 +1894,7 @@ public function getRecommendedBookList(Request $request){
         $poolSize = 30;              // candidates per group (already in random order from SQL)
 
         $userId = (int) $request->post('UserID', 0);
-        $userId=98042;
-
+      
         $data = [
             'Status'     => 'All',
             'SearchText' => '',
