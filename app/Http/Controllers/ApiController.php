@@ -1886,56 +1886,39 @@ public function getTopReadsBookList(Request $request)
 }
 
 
-public function getRecommendedBookList(Request $request)
-{
+public function getRecommendedBookList(Request $request){
+
     $Books = new Book();
 
     $perGroup = 5;
-    $total = 15;
 
     $userId = (int) $request->post('UserID', 0);
-
-    // TEMPORARY TEST USER
-    // Remove this when testing is finished.
-    $userId = 98042;
+    $userId = 98042; // Remove this hardcoded value in production
 
     $data = [
         'Status'     => 'All',
         'SearchText' => '',
         'UserID'     => $userId,
         'PageNo'     => 0,
-        'Limit'      => 1,
+        'Limit'      => 30,
+        'StrictLimit'=> true,
+        'Random'     => true,
     ];
 
-    // Normalize results into a Collection
-    $toCollection = function ($result) {
-
-        if ($result instanceof \Illuminate\Support\Collection) {
-            return $result;
-        }
-
-        if ($result instanceof \Illuminate\Contracts\Pagination\Paginator) {
-            return collect($result->items());
-        }
-
-        $rows = (is_array($result) && isset($result['data']))
-            ? $result['data']
-            : $result;
-
-        return collect($rows ?: []);
-    };
-
-    // Get latest opened book
+    // Get latest opened/read book
     $latestRead = null;
 
     if ($userId > 0) {
 
         $latestRead = $Books->getLatestOpenReadBook($data);
 
-        $latestRead = $toCollection($latestRead)->first();
+        if ($latestRead instanceof \Illuminate\Support\Collection) {
+            $latestRead = $latestRead->first();
+        } elseif (is_array($latestRead) && isset($latestRead[0])) {
+            $latestRead = $latestRead[0];
+        }
     }
 
-    // Latest book information
     $latestAuthor = $latestRead
         ? trim((string) data_get($latestRead, 'author', ''))
         : '';
@@ -1948,84 +1931,58 @@ public function getRecommendedBookList(Request $request)
         ? (int) data_get($latestRead, 'book_ID', data_get($latestRead, 'product_id', 0))
         : 0;
 
-    // Exclude latest book
+    // Exclude latest read book
     $data['ExcludeID'] = $latestBookId;
 
-    // Increase limit for recommendation queries
-    $data['Limit'] = 30;
-    $data['StrictLimit'] = true;
-    $data['Random'] = true;
+    // Initialize collections
+    $byAuthor   = collect();
+    $byCategory = collect();
+    $random     = collect();
 
-    // ==========================================
-    // 1. BOOKS BY SAME AUTHOR
-    // ==========================================
-
-    $byAuthor = collect();
-
+    // 1. Get 5 books by the same author
     if ($latestAuthor !== '') {
 
         $authorData = $data;
         $authorData['SearchText'] = $latestAuthor;
 
-        $byAuthor = $toCollection(
-            $Books->getBookList($authorData)
-        )->shuffle()->take($perGroup)->values();
+        $byAuthor = collect($Books->getBookList($authorData))
+            ->shuffle()
+            ->take($perGroup)
+            ->values();
     }
 
-    // ==========================================
-    // 2. BOOKS BY SAME CATEGORY
-    // ==========================================
-
-    $byCategory = collect();
-
+    // 2. Get 5 books in the same category
     if ($latestCategory !== '') {
 
         $categoryData = $data;
         $categoryData['SearchText'] = $latestCategory;
 
-        $byCategory = $toCollection(
-            $Books->getBookList($categoryData)
-        )->shuffle()->take($perGroup)->values();
+        $byCategory = collect($Books->getBookList($categoryData))
+            ->shuffle()
+            ->take($perGroup)
+            ->values();
     }
 
-    // ==========================================
-    // 3. RANDOM BOOKS
-    // ==========================================
+    // 3. Get 5 random books
+    $random = collect($Books->getBookList($data))
+        ->shuffle()
+        ->take($perGroup)
+        ->values();
 
-    $randomData = $data;
-    $randomData['SearchText'] = '';
-
-    $random = $toCollection(
-        $Books->getBookList($randomData)
-    )->shuffle()->take($perGroup)->values();
-
-    // ==========================================
-    // 4. MERGE RECOMMENDED BOOKS
-    // ==========================================
-
+    // Combine all results into ONE collection
     $recommendedBooks = $byAuthor
         ->merge($byCategory)
         ->merge($random)
         ->unique(function ($book) {
-            return data_get($book, 'book_ID', data_get($book, 'product_id', null));
+            return data_get($book, 'product_id', data_get($book, 'id'));
         })
-        ->take($total)
+        ->take(15)
         ->values();
 
     return response()->json([
-        'status' => 'success',
-        'latest_read' => [
-            'author'   => $latestAuthor,
-            'category' => $latestCategory,
-            'book_id'  => $latestBookId,
-        ],
-        'counts' => [
-            'author'   => $byAuthor->count(),
-            'category' => $byCategory->count(),
-            'random'   => $random->count(),
-            'total'    => $recommendedBooks->count(),
-        ],
-        'data' => $recommendedBooks
+        'Status' => 'Success',
+        'Total'  => $recommendedBooks->count(),
+        'Data'   => $recommendedBooks
     ]);
 }
 
