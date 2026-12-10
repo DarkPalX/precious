@@ -1972,10 +1972,12 @@ public function getRecommendedBookList(Request $request){
 
         // 5 books by the same author
         if ($latestAuthor !== '') {
-            $byAuthor = $pickFrom(
-                $fetchPool(['Author' => $latestAuthor, 'ExcludeID' => $latestBookId]),
-                $perGroup
-            );
+            // $byAuthor = $pickFrom(
+            //     $fetchPool(['Author' => $latestAuthor, 'ExcludeID' => $latestBookId]),
+            //     $perGroup
+            // );
+           $data['SearchText']=$latestAuthor;
+           $byAuthor=$Books->getBookList($data);
         }
 
         // 5 books in the same category (by id when available, otherwise by category name)
