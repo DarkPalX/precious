@@ -1885,43 +1885,121 @@ public function getTopReadsBookList(Request $request)
   return response()->json($topReadsBook);
 }
 
-public function getRecommendedBookList(Request $request)
- {
+public function getRecommendedBookList(Request $request){
+        $Books = new Book();
 
-   $Books = new Book();
+        $perGroup = 5;
+        $total    = $perGroup * 3;   // 15
+        $poolSize = 30;              // candidates per group (already in random order from SQL)
 
-  $response = "Failed";
-  $responseMessage = "";
+        $userId = (int) $request->post('UserID', 0);
 
-  $data['Status'] = 'All';
-  $data['SearchText'] = '';
+        $data = [
+            'Status'     => 'All',
+            'SearchText' => '',
+            'UserID'     => $userId,
+            'PageNo'     => 0,
+            'Limit'      => 1,
+        ];
 
-  $data['UserID']=0;
-   if(isset($data['UserID'])){
-      $data['UserID'] = $request->post('UserID');    
-   }
+        // getBookList() can return a Collection, a paginator, an array, or ['data' => [...]]
+        $toCollection = function ($result) {
+            if ($result instanceof \Illuminate\Support\Collection) {
+                return $result;
+            }
+            if ($result instanceof \Illuminate\Contracts\Pagination\Paginator) {
+                return collect($result->items());
+            }
+            $rows = (is_array($result) && isset($result['data'])) ? $result['data'] : $result;
+            return collect($rows ?: []);
+        };
 
-  $data["PageNo"] = 0;
-  $data["Limit"] = 1;
+        // Candidate pool: random order, exact size, plus any extra filters
+        $fetchPool = function (array $extra = []) use ($Books, $data, $poolSize, $toCollection) {
+            $query = array_merge($data, [
+                'Limit'       => $poolSize,
+                'StrictLimit' => true,   // honour Limit (the model otherwise returns 60 rows)
+                'Random'      => true,   // random order (the model otherwise returns the oldest books)
+            ], $extra);
 
-  // $checkifhasreadbooks = $Books->getContinueToReadBookList($data);
- 
-  // if(count($checkifhasreadbooks)>0){
+            return $toCollection($Books->getBookList($query));
+        };
 
-    
-     
-  // }else{
-  //   $list = $Books->getBookList($data);
-  //   $bookArray = isset($list['data']) ? $list['data'] : $list;
-  //   $randomBooks = collect($bookArray)->shuffle()->take($data["Limit"])->values();
-  // }
- 
-   $list = $Books->getBookList($data);
-    $bookArray = isset($list['data']) ? $list['data'] : $list;
-    $recommendedbooks = collect($bookArray)->shuffle()->take($data["Limit"])->values();
-    
-  return response()->json($recommendedbooks);
-}
+        // ---- 1. latest book this user opened / read (logged-in only) ----
+        $latestRead = null;
+        if ($userId > 0) {
+            $latestRead = $Books->getLatestOpenReadBook($data);
+
+            if ($latestRead instanceof \Illuminate\Support\Collection) {
+                $latestRead = $latestRead->first();
+            } elseif (is_array($latestRead) && isset($latestRead[0])) {
+                $latestRead = $latestRead[0];
+            }
+        }
+
+        $latestAuthor     = $latestRead ? trim((string) data_get($latestRead, 'author', ''))        : '';
+        $latestCategoryId = $latestRead ? (int) data_get($latestRead, 'category_id', 0)            : 0;
+        $latestCategory   = $latestRead ? trim((string) data_get($latestRead, 'category_name', '')) : '';
+        $latestBookId     = $latestRead ? (int) data_get($latestRead, 'book_ID', data_get($latestRead, 'product_id', 0)) : 0;
+
+        // ---- 2. pick books; $seen guarantees no repeats across all three groups ----
+        $seen = [];
+        if ($latestBookId > 0) {
+            $seen[(string) $latestBookId] = true;   // never recommend the book they just read
+        }
+
+        $pickFrom = function ($pool, int $limit) use (&$seen) {
+            $picked = [];
+            foreach ($pool as $book) {
+                if (count($picked) >= $limit) {
+                    break;
+                }
+                $id = (string) data_get($book, 'book_ID', '');
+                if ($id === '' || isset($seen[$id])) {
+                    continue;
+                }
+                $seen[$id] = true;
+                $picked[]  = $book;
+            }
+            return $picked;
+        };
+
+        $byAuthor   = [];
+        $byCategory = [];
+
+        // 5 books by the same author
+        if ($latestAuthor !== '') {
+            $byAuthor = $pickFrom(
+                $fetchPool(['Author' => $latestAuthor, 'ExcludeID' => $latestBookId]),
+                $perGroup
+            );
+        }
+
+        // 5 books in the same category (by id when available, otherwise by category name)
+        if ($latestCategoryId > 0) {
+            $byCategory = $pickFrom(
+                $fetchPool(['CategoryID' => $latestCategoryId, 'ExcludeID' => $latestBookId]),
+                $perGroup
+            );
+        } elseif ($latestCategory !== '') {
+            $byCategory = $pickFrom(
+                $fetchPool(['SearchText' => $latestCategory, 'ExcludeID' => $latestBookId]),
+                $perGroup
+            );
+        }
+
+        // Random books: 5 normally; more if the author / category had fewer than 5 other books
+        // (and all 15 for guests or readers with no history).
+        $randomNeeded = $total - count($byAuthor) - count($byCategory);
+        $random       = $pickFrom($fetchPool(['ExcludeID' => $latestBookId]), $randomNeeded);
+
+        // ---- 3. merge and return ----
+        $recommendedBooks = collect(array_merge($byAuthor, $byCategory, $random))
+            ->take($total)
+            ->values();
+
+        return response()->json($recommendedBooks);
+  }
 
 public function getContinueToReadBookList(Request $request)
  {
