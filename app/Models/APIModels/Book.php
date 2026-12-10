@@ -274,7 +274,7 @@ class Book extends Model
         $query->whereRaw("cont.customer_id = ?", [$UserID]);
         $query->orderBy("cont.created_at", "DESC");
 
-        return $query->limit($Limit)->get();  
+        return $query->limit(10)->get();  
     });
 
     return $list;
