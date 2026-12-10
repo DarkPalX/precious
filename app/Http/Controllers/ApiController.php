@@ -1886,6 +1886,7 @@ public function getTopReadsBookList(Request $request)
 }
 
 public function getRecommendedBookList(Request $request){
+  
         $Books = new Book();
 
         $perGroup = 5;
