@@ -1885,6 +1885,44 @@ public function getTopReadsBookList(Request $request)
   return response()->json($topReadsBook);
 }
 
+public function getRecommendedBookList(Request $request)
+ {
+
+   $Books = new Book();
+
+  $response = "Failed";
+  $responseMessage = "";
+
+  $data['Status'] = 'All';
+  $data['SearchText'] = '';
+
+  $data['UserID']=0;
+   if(isset($data['UserID'])){
+      $data['UserID'] = $request->post('UserID');    
+   }
+
+  $data["PageNo"] = 0;
+  $data["Limit"] = 1;
+
+  // $checkifhasreadbooks = $Books->getContinueToReadBookList($data);
+ 
+  // if(count($checkifhasreadbooks)>0){
+
+    
+     
+  // }else{
+  //   $list = $Books->getBookList($data);
+  //   $bookArray = isset($list['data']) ? $list['data'] : $list;
+  //   $randomBooks = collect($bookArray)->shuffle()->take($data["Limit"])->values();
+  // }
+ 
+   $list = $Books->getBookList($data);
+    $bookArray = isset($list['data']) ? $list['data'] : $list;
+    $recommendedbooks = collect($bookArray)->shuffle()->take($data["Limit"])->values();
+    
+  return response()->json($recommendedbooks);
+}
+
 public function getContinueToReadBookList(Request $request)
  {
 
@@ -1903,8 +1941,8 @@ public function getContinueToReadBookList(Request $request)
   $data["PageNo"] = 0;
   $data["Limit"] = $request->post('Limit');
 
-   $bookArray = $Books->getContinueToReadBookList($data);
-   $continueReadBooks=collect($bookArray)->take(10)->values();
+  $bookArray = $Books->getContinueToReadBookList($data);
+  $continueReadBooks=collect($bookArray)->take(10)->values();
 
     return response()->json($continueReadBooks);
 }
