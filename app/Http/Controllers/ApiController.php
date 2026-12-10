@@ -1952,34 +1952,36 @@ public function getRecommendedBookList(Request $request){
         if ($latestAuthor !== '') {
            $data['SearchText']=$latestAuthor;
            $byAuthor=$Books->getBookList($data);
+           $byAuthor = collect($byAuthor)->shuffle()->take(5)->values();
         }
 
         // 5 books in the same category (by id when available, otherwise by category name)
        if ($latestCategory !== '') {
            $data['SearchText']=$latestCategory;
            $latestCategory=$Books->getBookList($data);
+           $latestCategory = collect($latestCategory)->shuffle()->take(5)->values();
         }
 
          $data['SearchText']='';
          $bookArray = $Books->getBookList($data);
          $random=collect($bookArray)->take(10)->values();
 
-        return response()->json([
-            'latest_read' => $latestRead,
-            'latest_author' => $latestAuthor,
-            'latest_category' => $latestCategory,
-            'latest_book_id' => $latestBookId,
-            'get_book_by_author' => $byAuthor,
-            'get_book_by_category' => $byCategory,
-            'get_book_by_rabdom' => $random,
-        ]);
+        // return response()->json([
+        //     'latest_read' => $latestRead,
+        //     'latest_author' => $latestAuthor,
+        //     'latest_category' => $latestCategory,
+        //     'latest_book_id' => $latestBookId,
+        //     'get_book_by_author' => $byAuthor,
+        //     'get_book_by_category' => $byCategory,
+        //     'get_book_by_rabdom' => $random,
+        // ]);
 
-       //  // ---- 3. merge and return ----
-       //  $recommendedBooks = collect(array_merge($byAuthor, $byCategory, $random))
-       //      ->take($total)
-       //      ->values();
+        // ---- 3. merge and return ----
+        $recommendedBooks = collect(array_merge($byAuthor, $byCategory, $random))
+            ->take($total)
+            ->values();
 
-       //  return response()->json($recommendedBooks);
+         return response()->json($recommendedBooks);
   }
 
 public function getContinueToReadBookList(Request $request)
