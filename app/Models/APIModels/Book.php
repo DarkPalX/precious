@@ -33,11 +33,6 @@ class Book extends Model
 
     $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
 
-    // None of these are set by the existing callers, so their results are unchanged.
-    $Author      = isset($data['Author']) ? trim((string)$data['Author']) : '';   // exact author match
-    $CategoryID  = isset($data['CategoryID']) ? (int)$data['CategoryID'] : 0;     // exact category match
-    $ExcludeID   = isset($data['ExcludeID']) ? (int)$data['ExcludeID'] : 0;       // leave this book out
-
     $CacheKey = 'book_list_' . $UserID . '_' . md5($Status . '|' . $SearchText . '|' . $Limit . '|' . $PageNo);
 
     $list = Cache::remember($CacheKey, now()->addSeconds(60), function () use ($UserID, $Status, $SearchText, $Limit, $PageNo) {
@@ -78,6 +73,7 @@ class Book extends Model
 
                 COALESCE(prds.category_id, 0) AS category_id,
                 COALESCE(prds.book_type, '') AS book_type,
+                COALESCE(prod_cat.name, 0) AS category_name,
        
                 COALESCE(prds.genre, '') AS genre,
                 COALESCE(prds.chapters, 0) AS total_chapters,
@@ -125,20 +121,6 @@ class Book extends Model
         $query->whereNotNull("prds.file_url");
         $query->where("prds.status", "=", 'PUBLISHED');
         $query->whereNull("prds.deleted_at");
-
-         // ── NEW OPTIONAL exact filters (recommendations) ────────────────────
-        if($Author !== ''){
-            $query->where("prds.author", "=", $Author);
-        }
-
-        if($CategoryID > 0){
-            $query->where("prds.category_id", "=", $CategoryID);
-        }
-
-        if($ExcludeID > 0){
-            $query->where("prds.id", "!=", $ExcludeID);
-        }
-
 
         if($Status!='' && $Status!='All'){
 

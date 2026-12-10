@@ -1939,7 +1939,6 @@ public function getRecommendedBookList(Request $request){
         }
 
         $latestAuthor     = $latestRead ? trim((string) data_get($latestRead, 'author', ''))        : '';
-        $latestCategoryId = $latestRead ? (int) data_get($latestRead, 'category_id', 0)            : 0;
         $latestCategory   = $latestRead ? trim((string) data_get($latestRead, 'category_name', '')) : '';
         $latestBookId     = $latestRead ? (int) data_get($latestRead, 'book_ID', data_get($latestRead, 'product_id', 0)) : 0;
 
@@ -1977,12 +1976,7 @@ public function getRecommendedBookList(Request $request){
         }
 
         // 5 books in the same category (by id when available, otherwise by category name)
-        if ($latestCategoryId > 0) {
-            $byCategory = $pickFrom(
-                $fetchPool(['CategoryID' => $latestCategoryId, 'ExcludeID' => $latestBookId]),
-                $perGroup
-            );
-        } elseif ($latestCategory !== '') {
+       if ($latestCategory !== '') {
             $byCategory = $pickFrom(
                 $fetchPool(['SearchText' => $latestCategory, 'ExcludeID' => $latestBookId]),
                 $perGroup
