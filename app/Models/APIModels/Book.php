@@ -120,10 +120,6 @@ class Book extends Model
             ");
         
 
-        if ($ExcludeID > 0) {
-           $query->whereNotIn("prds.id", [$ExcludeID]); 
-        }
-
         $query->whereNotNull("prds.file_url");
         $query->where("prds.status", "=", 'PUBLISHED');
         $query->whereNull("prds.deleted_at");
