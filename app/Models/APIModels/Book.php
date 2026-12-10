@@ -32,7 +32,7 @@ class Book extends Model
     $PageNo=$data['PageNo'];
 
     $UserID = isset($data['UserID']) ? (int)$data['UserID'] : 0;
-    $ExcludeID   = isset($data['ExcludeID']) ? (int)$data['ExcludeID'] : 0; 
+    $ExcludeID = isset($data['ExcludeID']) ? (int)$data['ExcludeID'] : 0; 
 
     $CacheKey = 'book_list_' . $UserID . '_' . md5($Status . '|' . $SearchText . '|' . $Limit . '|' . $PageNo);
 
@@ -118,15 +118,18 @@ class Book extends Model
 
                 COALESCE(prds.status, '') AS status
             ");
-     
-        $query->whereNotNull("prds.file_url");
-        $query->where("prds.status", "=", 'PUBLISHED');
-        $query->whereNull("prds.deleted_at");
+        
 
         if($ExcludeID > 0){
             $query->where("prds.id", "!=", $ExcludeID);
         }
 
+
+        $query->whereNotNull("prds.file_url");
+        $query->where("prds.status", "=", 'PUBLISHED');
+        $query->whereNull("prds.deleted_at");
+
+   
         if($Status!='' && $Status!='All'){
 
             if($Status=='Featured'){
