@@ -329,6 +329,7 @@ public function getLatestOpenReadBook($data){
 
             COALESCE(prds.category_id,0) as category_id,
             COALESCE(prds.book_type,'') as book_type,
+            COALESCE(prod_cat.name,0) as category_name,
 
             COALESCE(prds.genre, '') AS genre,
             COALESCE(prds.chapters, 0) AS total_chapters,
