@@ -112,7 +112,7 @@ class ApiController extends Controller {
     $RetVal['Response'] = "Success";
     $RetVal['ResponseMessage'] = "";
 
-    $RetVal['ShowGoogleLogin'] = 'N';
+    $RetVal['ShowGoogleLogin'] = 'Y';
     $RetVal['ShowContactUsImageAttach'] = 'Y';
     $RetVal['ShowSubscriptionModule'] = 'Y';
 
